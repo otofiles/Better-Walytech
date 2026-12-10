@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Better walytech
 // @namespace    https://walyzappro.walytech.com.br
-// @version      2.8.13
+// @version      3.0.1
 // @description  Melhora funcionalidades no bot.
 // @match        https://walyzappro.walytech.com.br/*
 // @exclude      /^https:\/\/walyzappro\.walytech\.com\.br(:[0-9]{1,5})?\/admin\/.*$/
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=2.8.13
-// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=2.8.13
+// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.1
+// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.1
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -54,13 +54,6 @@
   var SVG_CLI = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px] shrink-0 text-sidebar-foreground/60 group-hover:text-sidebar-foreground" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg>';
 
   var SVG_STA = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px] shrink-0 text-sidebar-foreground/60 group-hover:text-sidebar-foreground" aria-hidden="true"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>';
-
-  var ATALHOS = [
-    { rotulo: 'Chat', caminho: '/tickets', svg: SVG_CHAT },
-    { rotulo: 'Relatório de Atendimentos', caminho: '/tickets/service-report', svg: SVG_REL },
-    { rotulo: 'Cadastro de Clientes', caminho: '/registrations/customers', svg: SVG_CLI },
-    { rotulo: 'Baixar atualizações', acao: 'update', svg: SVG_DL }
-  ];
 
   function getBase() {
     var s = document.querySelector('script[src*="/assets/main-"]') ||
@@ -166,62 +159,8 @@
     var wrap = document.createElement('div');
     wrap.setAttribute(MARCA_GRUPO, '1');
     wrap.className = recolhida ? 'flex flex-col items-center gap-1' : 'space-y-0.5';
-    ATALHOS.forEach(function (item) {
-      wrap.appendChild(montarLink(item, recolhida));
-    });
+    menuMontar(wrap, recolhida);
     return wrap;
-  }
-
-  function principlaRodape(recolhida) {
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.setAttribute('data-walytech-status', '1');
-    btn.title = 'Verificar status do bot (clique para checar)';
-    btn.setAttribute('aria-label', 'Verificar status');
-    btn.style.cssText = 'display:flex;align-items:center;gap:10px;border-radius:12px;background:rgba(255,255,255,.04);color:inherit;font:inherit;text-align:left;cursor:pointer;margin-top:8px;border:1px solid rgba(128,128,128,.35);' + (recolhida ? 'width:40px;height:40px;justify-content:center;' : 'width:100%;padding:10px 12px;');
-    btn.innerHTML = '<span style="display:inline-flex;flex-shrink:0">' + SVG_STA + '</span>' + (recolhida ? '' : '<span style="min-width:0;flex:1">Status do bot<br><span style="font-size:11px;opacity:.7">clique para verificar</span></span>');
-    btn.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      verificarStatus();
-    });
-    return btn;
-  }
-
-  function loopStatusRodape() {
-    try {
-      var aside = null;
-      var asides = document.querySelectorAll('aside.bg-sidebar');
-      for (var i = 0; i < asides.length; i++) {
-        if (asides[i].querySelector('nav')) { aside = asides[i]; break; }
-      }
-      if (!aside) return;
-      var nav = aside.querySelector('nav');
-      if (!nav) return;
-      var recolhida = estaRecolhida(nav);
-      var card = null;
-      var btns = aside.querySelectorAll('button');
-      for (var k = 0; k < btns.length; k++) {
-        var b = btns[k];
-        var t = (b.getAttribute('aria-label') || '') + ' ' + (b.textContent || '');
-        if (/precisa de ajuda|need help|necesitas ayuda|falar com o suporte|contact support/i.test(t)) { card = b; break; }
-      }
-      if (!card) return;
-      var pai = card.parentNode;
-      if (!pai) return;
-      var btn = pai.querySelector('[data-walytech-status]');
-      if (!btn) {
-        pai.appendChild(principlaRodape(recolhida));
-        console.log('[walytech] botao status no rodape da sidebar');
-      } else if (btn.getAttribute('data-recolhida') !== String(recolhida)) {
-        var novo = principlaRodape(recolhida);
-        novo.setAttribute('data-recolhida', String(recolhida));
-        btn.parentNode.replaceChild(novo, btn);
-        btn = novo;
-      }
-      if (btn && !btn.getAttribute('data-recolhida')) btn.setAttribute('data-recolhida', String(recolhida));
-      if (STATUS_RESULT) pintarStatus(STATUS_RESULT.online);
-    } catch (e) {}
   }
 
   function temDotNaoLidas(b) {
@@ -251,23 +190,19 @@
       if (!nav) return;
       var recolhida = estaRecolhida(nav);
       var wrap = nav.querySelector('[' + MARCA_GRUPO + ']');
-      if (wrap && wrap.getAttribute('data-recolhida') !== String(recolhida)) {
+      var assinatura = menuAssinatura();
+      if (wrap && (wrap.getAttribute('data-recolhida') !== String(recolhida) || wrap.__assinatura !== assinatura)) {
         wrap.remove();
         wrap = null;
       }
       if (!wrap) {
         wrap = montarGrupo(recolhida);
         wrap.setAttribute('data-recolhida', String(recolhida));
+        wrap.__assinatura = assinatura;
         nav.insertBefore(wrap, nav.firstChild);
         console.log('[walytech] atalhos injetados na barra lateral');
       }
-      ATALHOS.forEach(function (item) {
-        var a = item.caminho
-          ? wrap.querySelector('[' + MARCA + '="' + item.caminho + '"]')
-          : wrap.querySelector('[data-walytech-update]');
-        if (a) pintarAtivo(a, item);
-      });
-      if (STATUS_RESULT) pintarStatus(STATUS_RESULT.online);
+      menuPintar(wrap);
     } catch (e) {
       console.log('[walytech] erro:', e.message);
     }
@@ -558,8 +493,8 @@
     var b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('data-walytech-rgb', '1');
-    b.setAttribute('aria-label', 'Editar cores do tema');
-    b.setAttribute('title', 'Editar cores do tema');
+    b.setAttribute('aria-label', 'Personalizar');
+    b.setAttribute('title', 'Personalizar: cores, layout, fundo e avisos');
     b.className = 'inline-flex h-9 w-9 items-center justify-center rounded-full text-inherit hover:bg-white/15 transition-colors cursor-pointer';
     b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px]" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>';
     b.addEventListener('click', function (ev) {
@@ -1446,24 +1381,40 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
   var AVANC_KEY = 'walytechAvancado';
   var SEL_AVANC = ':root:root, .light.light, .dark.dark, [data-theme="light"][data-theme="light"], [data-theme="dark"][data-theme="dark"]';
   var AVANC_PARTS = [
-    { grupo: 'Tema geral', desc: 'Cores base usadas por todo o app: botões, cards e textos.', nome: 'Cor principal', var: '--primary' },
-    { nome: 'Texto da cor principal', var: '--primary-foreground' },
-    { nome: 'Cor secundária', var: '--secondary' },
-    { nome: 'Fundo suave', var: '--muted' },
-    { nome: 'Texto suave', var: '--muted-foreground' },
-    { nome: 'Destaque (hover)', var: '--accent' },
-    { nome: 'Texto de destaque', var: '--accent-foreground' },
-    { nome: 'Fundo da página', var: '--background' },
-    { nome: 'Texto da página', var: '--foreground' },
-    { nome: 'Fundo dos cards', var: '--card' },
-    { nome: 'Cor de borda', var: '--border' },
-    { nome: 'Erro / destrutivo', var: '--destructive' }
+    { grupo: 'Conversa', desc: 'As mensagens trocadas com o cliente.', nome: 'Sua mensagem: fundo', var: '--wa-bubble-out' },
+    { nome: 'Sua mensagem: letra', var: '--wa-bubble-out-foreground' },
+    { nome: 'Mensagem do cliente: fundo', var: '--wa-bubble-in' },
+    { nome: 'Mensagem do cliente: letra', var: '--wa-bubble-in-foreground' },
+    { nome: 'Risquinhos de mensagem lida', var: '--wa-read' },
+    { grupo: 'Base do layout', desc: 'Mudam várias partes de uma vez.', nome: 'Todos os painéis', var: '--background' },
+    { nome: 'Destaque (item ativo, nomes, brilho)', var: '--waly-destaque' },
+    { nome: 'Atrás dos painéis', var: '--waly-tela' },
+    { nome: 'Segundo brilho do fundo', var: '--waly-tela2' },
+    { grupo: 'Cada parte da tela', desc: 'Só para deixar uma parte diferente das outras.', nome: 'Barra lateral: fundo', var: '--sidebar' },
+    { nome: 'Barra lateral: ícones', var: '--sidebar-foreground' },
+    { nome: 'Barra do topo: fundo', var: '--waly-topo' },
+    { nome: 'Barra do topo: ícones e nome', var: '--waly-topo-letra' },
+    { nome: 'Lista de atendimentos', var: '--waly-lista' },
+    { nome: 'Área da conversa', var: '--waly-conversa' },
+    { nome: 'Coluna da equipe (direita)', var: '--waly-equipe' },
+    { nome: 'Blocos e campos', var: '--card' },
+    { nome: 'Menus e janelas', var: '--popover' },
+    { nome: 'Áreas de apoio', var: '--muted' },
+    { nome: 'Linhas que separam as partes', var: '--border' },
+    { grupo: 'Letras', desc: 'Textos fora das mensagens.', nome: 'Letra principal', var: '--foreground' },
+    { nome: 'Letra pequena (horário, descrição)', var: '--muted-foreground' },
+    { grupo: 'Botões', desc: 'Tudo o que você clica.', nome: 'Botão principal: fundo', var: '--primary' },
+    { nome: 'Botão principal: letra', var: '--primary-foreground' },
+    { nome: 'Botão secundário: fundo', var: '--secondary' },
+    { nome: 'Ao passar o mouse: fundo', var: '--accent' },
+    { nome: 'Ao passar o mouse: letra', var: '--accent-foreground' },
+    { nome: 'Excluir e avisos de erro', var: '--destructive' }
   ];
   var abaAtiva = 'cor';
 
   function avancSalvo() {
     try {
-      var o = JSON.parse(localStorage.getItem(AVANC_KEY) || '{}');
+      var o = JSON.parse(localStorage.getItem(avancChave()) || '{}');
       if (!o || typeof o !== 'object') return {};
       var limpo = {};
       for (var i = 0; i < AVANC_PARTS.length; i++) {
@@ -1554,13 +1505,13 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       avancRows += '<div class="waly-av-linha" data-var="' + ap.var + '">' +
         '<span class="waly-av-rot">' + ap.nome + '<i class="waly-av-hex">' + avVal.toUpperCase() + '</i></span>' +
         '<input type="color" class="waly-av-input" data-avcor="' + ap.var + '" value="' + avVal + '">' +
-        '<button type="button" class="waly-av-x" data-avx="' + ap.var + '" title="Restaurar padrão">&#10005;</button></div>';
+        '<button type="button" class="waly-av-x" data-avx="' + ap.var + '" title="Restaurar padrão">' + svgDe('fechar') + '</button></div>';
     }
     var notifC = notifLer();
     var notifFxBotoes = function (tp, sel) {
       var s = '';
       for (var fi = 1; fi <= 3; fi++) {
-        s += '<button type="button" class="waly-tema-botao' + (String(sel) === String(fi) ? ' waly-sel' : '') + '" data-nfx="' + tp + '" data-fxv="' + fi + '">Efeito ' + fi + '</button>';
+        s += '<button type="button" class="waly-tema-botao' + (String(sel) === String(fi) ? ' waly-sel' : '') + '" data-nfx="' + tp + '" data-fxv="' + fi + '">Som ' + fi + '</button>';
       }
       return s;
     };
@@ -1574,29 +1525,29 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     };
     var notifMarkup =
       '<section class="waly-aba-section" data-walysec="notif">' +
-      '<div class="waly-tema-etq">Pop de nova mensagem</div>' +
+      '<div class="waly-tema-etq">Mensagem nova de cliente</div>' +
       '<div class="waly-av-anota">Sobe quando um cliente mandar mensagem nova pra você. Só fecha no X.</div>' +
-      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-msg"' + (notifC.msg ? ' checked' : '') + '> Pop ativo</label>' +
-      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-msg-som"' + (notifC.msgSom ? ' checked' : '') + '> Efeito sonoro</label>' +
-      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-msg-loop"' + (notifC.msgLoop ? ' checked' : '') + '> Loop do som</label>' +
+      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-msg"' + (notifC.msg ? ' checked' : '') + '> Mostrar aviso na tela</label>' +
+      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-msg-som"' + (notifC.msgSom ? ' checked' : '') + '> Tocar som</label>' +
+      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-msg-loop"' + (notifC.msgLoop ? ' checked' : '') + '> Repetir o som até fechar</label>' +
       '<div class="waly-tema-botoes">' + notifFxBotoes('msg', notifC.msgFx) + '</div>' +
       '<label class="waly-rgb-linha">Volume <span class="waly-rgb-bval" id="waly-notif-msg-vol-val">' + notifC.msgVol + '%</span></label>' +
       '<input type="range" class="waly-rgb-range" id="waly-notif-msg-vol" min="0" max="100" step="5" value="' + notifC.msgVol + '">' +
-      '<button type="button" class="waly-notif-test" data-ntest="msg">Testar pop e som</button>' +
-      '<div class="waly-tema-etq">Pop de atendimentos pendentes</div>' +
+      '<button type="button" class="waly-notif-test" data-ntest="msg">Testar aviso</button>' +
+      '<div class="waly-tema-etq">Atendimentos na fila</div>' +
       '<div class="waly-av-anota">Sobe quando a fila de pendentes aumenta, mostrando o total. Só fecha no X.</div>' +
-      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-pend"' + (notifC.pend ? ' checked' : '') + '> Pop ativo</label>' +
-      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-pend-som"' + (notifC.pendSom ? ' checked' : '') + '> Efeito sonoro</label>' +
-      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-pend-loop"' + (notifC.pendLoop ? ' checked' : '') + '> Loop do som</label>' +
+      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-pend"' + (notifC.pend ? ' checked' : '') + '> Mostrar aviso na tela</label>' +
+      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-pend-som"' + (notifC.pendSom ? ' checked' : '') + '> Tocar som</label>' +
+      '<label class="waly-bg-ligado"><input type="checkbox" id="waly-notif-pend-loop"' + (notifC.pendLoop ? ' checked' : '') + '> Repetir o som até fechar</label>' +
       '<div class="waly-tema-botoes">' + notifFxBotoes('pend', notifC.pendFx) + '</div>' +
       '<label class="waly-rgb-linha">Volume <span class="waly-rgb-bval" id="waly-notif-pend-vol-val">' + notifC.pendVol + '%</span></label>' +
       '<input type="range" class="waly-rgb-range" id="waly-notif-pend-vol" min="0" max="100" step="5" value="' + notifC.pendVol + '">' +
-      '<button type="button" class="waly-notif-test" data-ntest="pend">Testar pop e som</button>' +
-      '<div class="waly-tema-etq">Verificar a cada</div>' +
+      '<button type="button" class="waly-notif-test" data-ntest="pend">Testar aviso</button>' +
+      '<div class="waly-tema-etq">Procurar novidades a cada</div>' +
       '<div class="waly-tema-botoes">' + notifIntBotoes(notifC.int) + '</div>' +
       '</section>';
     painel.innerHTML =
-      '<div class="waly-rgb-topo"><span>Personalizar</span><button type="button" class="waly-rgb-x" aria-label="Fechar">&#10005;</button></div>' +
+      '<div class="waly-rgb-topo"><span>Personalizar</span><button type="button" class="waly-rgb-x" aria-label="Fechar">' + svgDe('fechar') + '</button></div>' +
       '<div class="waly-rgb-abas">' +
       '<button type="button" class="waly-rgb-aba waly-aba-ativa" data-walyaba="cor">Cor</button>' +
       '<button type="button" class="waly-rgb-aba" data-walyaba="modo">Modo</button>' +
@@ -1605,7 +1556,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       '<button type="button" class="waly-rgb-aba" data-walyaba="foto">Foto</button>' +
       '<button type="button" class="waly-rgb-aba" data-walyaba="ata">Atalhos</button>' +
       '<button type="button" class="waly-rgb-aba" data-walyaba="avanc">Avançado</button>' +
-      '<button type="button" class="waly-rgb-aba" data-walyaba="notif" title="Notificações">🔔</button>' +
+      '<button type="button" class="waly-rgb-aba" data-walyaba="notif" ></button>' +
       '</div>' +
       '<section class="waly-aba-section waly-vis" data-walysec="cor">' +
       '<div class="waly-tema-etq">Cor do tema</div>' +
@@ -1685,6 +1636,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       '</section>' +
       notifMarkup;
     document.body.appendChild(painel);
+    painelReorganizar();
 
     painel.querySelector('.waly-rgb-x').addEventListener('click', fecharPainel);
 
@@ -1910,7 +1862,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
         var vn = this.getAttribute('data-avcor');
         var o = avancSalvo();
         o[vn] = this.value;
-        try { localStorage.setItem(AVANC_KEY, JSON.stringify(o)); } catch (e) {}
+        try { localStorage.setItem(avancChave(), JSON.stringify(o)); } catch (e) {}
         avPintarHex(vn, this.value);
         aplicarCor(corSalva(), false);
       });
@@ -1921,7 +1873,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
         var vn = this.getAttribute('data-avx');
         var o = avancSalvo();
         delete o[vn];
-        try { localStorage.setItem(AVANC_KEY, JSON.stringify(o)); } catch (e) {}
+        try { localStorage.setItem(avancChave(), JSON.stringify(o)); } catch (e) {}
         var pad = avPadDe(vn);
         var inp2 = painel.querySelector('.waly-av-input[data-avcor="' + vn + '"]');
         if (inp2) inp2.value = pad;
@@ -1930,7 +1882,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       });
     }
     painel.querySelector('#waly-av-reset').addEventListener('click', function () {
-      try { localStorage.removeItem(AVANC_KEY); } catch (e) {}
+      try { localStorage.removeItem(avancChave()); } catch (e) {}
       var aii = painel.querySelectorAll('.waly-av-input');
       for (var r2 = 0; r2 < aii.length; r2++) {
         var pad2 = avPadDe(aii[r2].getAttribute('data-avcor'));
@@ -2086,7 +2038,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     var raiz = document.documentElement;
     if (!raiz) return;
     var img = bgImg();
-    if (!img || !bgLigado() || chatAberto()) {
+    raiz.classList.toggle('waly-chat', chatAberto());
+    if (!img || !bgLigado() || (chatAberto() && !layoutLigado())) {
       raiz.classList.remove('waly-bg');
       return;
     }
@@ -2203,8 +2156,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     }
   }
 
-  var SK_VERSION = '2.8.13';
-  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=2.8.13';
+  var SK_VERSION = '3.0.1';
+  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.1';
 
   function versaoMaior(a, b) {
     var pa = String(a).split('.').map(function (n) { return parseInt(n, 10) || 0; });
@@ -2441,10 +2394,10 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       p.className = 'walytech-pop';
       p.setAttribute('data-tipo', tipo);
       p.innerHTML =
-        '<div class="walytech-pop-titulo">' + (tipo === 'msg' ? '💬 Nova mensagem de cliente' : '📋 Atendimento pendente') + '</div>' +
+        '<div class="walytech-pop-titulo">' + (tipo === 'msg' ? svgDe('conversa') + 'Nova mensagem de cliente' : svgDe('relogio') + 'Atendimento pendente') + '</div>' +
         '<div class="walytech-pop-nome"></div>' +
         '<div class="walytech-pop-sub"></div>' +
-        '<button type="button" class="walytech-pop-x" aria-label="Fechar pop">&#10005;</button>';
+        '<button type="button" class="walytech-pop-x" aria-label="Fechar pop">' + svgDe('fechar') + '</button>';
       p.querySelector('.walytech-pop-nome').textContent = nome;
       p.querySelector('.walytech-pop-sub').textContent = sub || '';
       var somA = notifSom(tipo, forcar, p);
@@ -2686,7 +2639,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       return '<button type="button" class="waly-timer-chip" data-min="' + m + '">' + m + ' min</button>';
     }).join('');
     painelTimer.innerHTML =
-      '<div class="waly-rgb-topo"><span>Atualização automática</span><button type="button" class="waly-rgb-x" aria-label="Fechar">&#10005;</button></div>' +
+      '<div class="waly-rgb-topo"><span>Atualização automática</span><button type="button" class="waly-rgb-x" aria-label="Fechar">' + svgDe('fechar') + '</button></div>' +
       '<div class="waly-timer-desc">Clicar em "Atualizar" a cada:</div>' +
       '<div class="waly-timer-grid">' + chips + '</div>' +
       '<div class="waly-timer-status"><span id="waly-timer-status">Desligado</span></div>' +
@@ -2694,6 +2647,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       '<button type="button" class="waly-timer-agora" id="waly-timer-agora">Clicar agora em "Atualizar"</button>' +
       '<div class="waly-timer-last" id="waly-timer-last"></div>';
     document.body.appendChild(painelTimer);
+    timerReorganizar();
 
     painelTimer.querySelector('.waly-rgb-x').addEventListener('click', fecharPainelTimer);
     var chipsEls = painelTimer.querySelectorAll('.waly-timer-chip');
@@ -3000,6 +2954,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
         return;
       }
       var id = gravandoTecla;
+      var igual = ATALHOS_DISPONIVEIS.filter(function (x) { return x.id !== id && atalhoDe(x.id) === cb; })[0];
+      if (igual) { mostrarToast('Essa combinação já é usada em: ' + igual.rot, true); return; }
       salvarAtalho(id, cb);
       gravandoTecla = null;
       atualizarPainelTeclas();
@@ -3057,12 +3013,816 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     return false;
   }
 
+  var NOVO_CSS = "html{\n  --wn-gap:var(--waly-espaco,10px);--wn-r:var(--waly-cantos,20px);--wn-topo:54px;\n  \n  --wn-card:var(--background);--wn-line:rgb(255 255 255/.07);--wn-hover:rgb(255 255 255/.06);\n  --wn-sombra:0 12px 32px -12px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.04);\n}\nhtml:not(.dark){--wn-line:rgb(15 23 42/.08);--wn-hover:rgb(15 23 42/.05);\n  --wn-sombra:0 10px 28px -14px rgb(15 23 42/.25)}\n@media (min-width:768px){\n/* fundo */\n/* cartões */\nhtml.waly-novo #root>div.h-dvh>aside.bg-sidebar,\nhtml.waly-novo #root>div.h-dvh>div.pr-16>header,\nhtml.waly-novo main [class*=\"--ticket-w\"],\nhtml.waly-novo main [class*=\"--ticket-w\"]~div.flex-1,\nhtml.waly-novo #root>aside.w-16{\n  background:var(--wn-card)!important;border:1px solid var(--wn-line)!important;\n  border-radius:var(--wn-r)!important;box-shadow:var(--wn-sombra)!important}\nhtml.waly-novo #root>div.h-dvh>aside.bg-sidebar{margin:var(--wn-gap) 0 var(--wn-gap) var(--wn-gap);height:calc(100dvh - 2*var(--wn-gap))!important}\nhtml.waly-novo #root>div.h-dvh>div.pr-16{padding:var(--wn-gap) calc(4rem + 2*var(--wn-gap)) var(--wn-gap) var(--wn-gap)!important;gap:var(--wn-gap)}\nhtml.waly-novo #root>div.h-dvh>div.pr-16>header{height:var(--wn-topo)!important;flex-shrink:0;top:0!important}\nhtml.waly-novo #root>aside.w-16{top:calc(var(--notif-banner-h,0px) + var(--wn-gap))!important;right:var(--wn-gap)!important;\n  height:calc(100dvh - var(--notif-banner-h,0px) - 2*var(--wn-gap))!important;overflow:hidden}\nhtml.waly-novo #root>div.h-dvh>div.pr-16>header+div{border-radius:var(--wn-r);scrollbar-gutter:auto}\nhtml.waly-novo main>div.relative.flex:has(>[class*=\"--ticket-w\"]){height:calc(100dvh - var(--wn-topo) - 3*var(--wn-gap))!important;gap:var(--wn-gap)}\nhtml.waly-novo main [class*=\"--ticket-w\"],html.waly-novo main [class*=\"--ticket-w\"]~div.flex-1{overflow:hidden}\nhtml.waly-novo main [class*=\"--ticket-w\"]~div.flex-1>div.select-none{background:\n  radial-gradient(26rem 18rem at 50% 45%,color-mix(in oklab,var(--wn-ac) 11%,transparent),transparent 70%)!important}\n/* topo da lista */\nhtml.waly-novo main [class*=\"--ticket-w\"] .shrink-0.border-b{border-color:transparent!important;padding:14px 14px 8px!important}\nhtml.waly-novo main [class*=\"--ticket-w\"] .shrink-0.border-b button{border-radius:12px!important;transition:background .15s,transform .15s}\nhtml.waly-novo main [class*=\"--ticket-w\"] .shrink-0.border-b button:active{transform:scale(.94)}\n/* barra lateral e equipe */\nhtml.waly-novo aside.bg-sidebar nav :is(a,button){border-radius:13px!important;transition:background .15s,color .15s}\nhtml.waly-novo aside.bg-sidebar nav :is(a,button):hover{background:var(--wn-hover)!important}\nhtml.waly-novo aside.bg-sidebar nav :is([aria-current=\"page\"],[data-status=\"active\"]){\n  background:color-mix(in oklab,var(--wn-ac) 18%,transparent)!important;color:var(--wn-ac)!important}\nhtml.waly-novo #root>aside.w-16 ul{gap:10px}\nhtml.waly-novo #root>aside.w-16 li{transition:transform .18s cubic-bezier(.3,1.5,.5,1)}\nhtml.waly-novo #root>aside.w-16 li:hover{transform:scale(1.12)}\n/* campos, menus e rolagem */\nhtml.waly-novo main :is(input,textarea){border-radius:13px!important}\nhtml.waly-novo :is([role=\"menu\"],[role=\"dialog\"],[role=\"listbox\"]){border-radius:16px!important;border-color:var(--wn-line)!important}\nhtml.waly-novo *{scrollbar-width:thin;scrollbar-color:rgb(127 127 127/.3) transparent}\n}\n@media (min-width:768px){\n/* painel de submenu como cartão */\nhtml.waly-novo #root .bg-flyout{top:calc(var(--notif-banner-h,0px) + var(--wn-gap))!important;height:calc(100dvh - var(--notif-banner-h,0px) - 2*var(--wn-gap))!important;\n  margin-left:calc(2*var(--wn-gap));background:var(--wn-card)!important;border:1px solid var(--wn-line)!important;border-radius:var(--wn-r)!important;box-shadow:0 24px 60px -12px rgb(0 0 0/.7)!important}\nhtml.waly-novo #root .bg-flyout.-translate-x-full{opacity:0;visibility:hidden}\nhtml.waly-novo #root .bg-flyout :is(a,button){border-radius:12px!important}\n}\n/* barra lateral configurável */\nhtml aside.bg-sidebar nav:has(>[data-walytech-navwrap])>div:not([data-walytech-navwrap]){display:none!important}\nhtml [data-walytech-navwrap] .wm-sep{height:1px;width:60%;margin:7px auto;background:var(--wn-line)}\nhtml [data-walytech-navwrap] svg{width:18px;height:18px;flex:none}\nhtml.waly-novo [data-walytech-navwrap] .bg-sidebar-accent{background:color-mix(in oklab,var(--wn-ac) 20%,transparent)!important;color:var(--wn-ac)!important}\nhtml [data-walytech-navwrap] .wm-editar{opacity:.35}\nhtml [data-walytech-navwrap] .wm-editar:hover{opacity:1}\n#walytech-menu-pop,#walytech-menu-ed{--l:rgb(127 127 127/.22);position:fixed;z-index:2147483000;background:var(--popover,#1b1e26);color:var(--foreground,#f2f2f2);\n  border:1px solid var(--l);border-radius:18px;box-shadow:0 24px 60px -12px rgb(0 0 0/.7);font-size:13px}\n#walytech-menu-pop{min-width:210px;max-width:300px;padding:8px}\n#walytech-menu-pop b{display:block;padding:6px 10px;font-size:11px;opacity:.6}\n#walytech-menu-pop button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:11px;text-align:left;cursor:pointer}\n#walytech-menu-pop button:hover{background:rgb(127 127 127/.16)}\n#walytech-menu-pop svg,#walytech-menu-ed svg{width:17px;height:17px;flex:none}\n#walytech-menu-ed{inset:0;margin:auto;width:min(860px,94vw);height:min(640px,90vh);display:flex;flex-direction:column;overflow:hidden}\n#walytech-menu-ed header,#walytech-menu-ed footer{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--l)}\n#walytech-menu-ed footer{border:0;border-top:1px solid var(--l);flex-wrap:wrap}\n#walytech-menu-ed header b{font-size:16px;flex:1}\n#walytech-menu-ed .wm-cols{display:grid;grid-template-columns:1.25fr 1fr;flex:1;min-height:0}\n#walytech-menu-ed .wm-cols>div{overflow:auto;padding:14px 18px}\n#walytech-menu-ed .wm-cols>div+div{border-left:1px solid var(--l)}\n#walytech-menu-ed h4{margin:0 0 8px;font-size:12px;opacity:.6}\n#walytech-menu-ed .wm-row{display:flex;align-items:center;gap:8px;padding:5px 6px;margin-bottom:4px;border:1px solid var(--l);border-radius:12px;cursor:grab}\n#walytech-menu-ed .wm-row.dentro{margin-left:26px}\n#walytech-menu-ed .wm-row.alvo{outline:2px solid currentColor}\n#walytech-menu-ed input{flex:1;min-width:0;background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 7px;color:inherit;font:inherit}\n#walytech-menu-ed :is(input:hover,input:focus,.wm-novo input){border-color:var(--l)}\n#walytech-menu-ed .wm-icones{display:flex;flex-wrap:wrap;gap:5px;padding:4px 6px 10px}\n#walytech-menu-ed button{padding:6px 9px;border-radius:9px;cursor:pointer;background:rgb(127 127 127/.14)}\n#walytech-menu-ed button:hover{background:rgb(127 127 127/.28)}\n#walytech-menu-ed .wm-add{display:flex;align-items:center;gap:9px;width:100%;margin-bottom:4px;text-align:left}\n#walytech-menu-ed .wm-add i{margin-left:auto;opacity:.5}\n#walytech-menu-ed .wm-novo{display:flex;gap:6px;margin-bottom:12px}\n#walytech-menu-ed small{opacity:.6}\n\n/* variações de layout */\n@media (min-width:768px){\nhtml.waly-novo[data-waly-layout=classico]{--wn-gap:var(--waly-espaco,0px);--wn-r:var(--waly-cantos,0px);--wn-topo:56px;--wn-sombra:none}\nhtml.waly-novo[data-waly-layout=classico] :is(aside.bg-sidebar nav :is(a,button),main button,main input,main textarea){border-radius:6px!important}\nhtml.waly-novo[data-waly-layout=classico] [data-walytech-navwrap] .bg-sidebar-accent{box-shadow:inset 3px 0 0 var(--wn-ac)}\nhtml.waly-novo[data-waly-layout=compacto]{--wn-gap:var(--waly-espaco,5px);--wn-r:var(--waly-cantos,10px);--wn-topo:46px}\nhtml.waly-novo[data-waly-layout=compacto] main [class*=\"--ticket-w\"]>div{zoom:.88}\nhtml.waly-novo[data-waly-layout=vidro]{--wn-line:rgb(255 255 255/.13)}\nhtml.waly-novo[data-waly-layout=vidro]:not(.dark){--wn-line:rgb(255 255 255/.8)}\nhtml.waly-novo[data-waly-layout=vidro] :is(#root>div.h-dvh>aside.bg-sidebar,#root>div.h-dvh>div.pr-16>header,main [class*=\"--ticket-w\"],main [class*=\"--ticket-w\"]~div.flex-1,#root>aside.w-16,.bg-flyout){backdrop-filter:blur(22px) saturate(1.3)}\nhtml.waly-novo[data-waly-layout=ilha]{--wn-gap:var(--waly-espaco,12px);--wn-r:var(--waly-cantos,26px)}\nhtml.waly-novo[data-waly-layout=ilha] #root>div.h-dvh>aside.bg-sidebar{height:auto!important;max-height:calc(100dvh - 24px);align-self:center}\nhtml.waly-novo[data-waly-layout=ilha] #root>aside.w-16{top:9vh!important;height:82vh!important}\nhtml.waly-novo[data-waly-layout=ilha] #root>div.h-dvh>div.pr-16>header{background:transparent!important;border-color:transparent!important;box-shadow:none!important}\nhtml.waly-novo[data-waly-layout=ilha] main>div.relative.flex:has(>[class*=\"--ticket-w\"]){gap:0}\nhtml.waly-novo[data-waly-layout=ilha] main [class*=\"--ticket-w\"]{border-radius:var(--wn-r) 0 0 var(--wn-r)!important}\nhtml.waly-novo[data-waly-layout=ilha] main [class*=\"--ticket-w\"]~div.flex-1{border-radius:0 var(--wn-r) var(--wn-r) 0!important;border-left:0!important}\n}\n/* painéis do lápis e do relógio */\n#walytech-rgb-panel#walytech-rgb-panel,#walytech-timer-panel#walytech-timer-panel{padding:0;border-radius:18px;background:var(--popover,#1b1e26);color:var(--foreground,#f2f2f2);\n  border:1px solid rgb(127 127 127/.22);--wl:rgb(127 127 127/.14);font-size:13px;overflow:hidden}\n#walytech-rgb-panel#walytech-rgb-panel.waly-aberto{display:grid;grid-template:auto 1fr/164px 1fr;width:min(600px,94vw);height:min(540px,86vh);max-height:none}\n#walytech-rgb-panel .waly-rgb-topo{grid-column:1/-1}\n:is(#walytech-rgb-panel,#walytech-timer-panel) .waly-rgb-topo{margin:0!important;padding:14px 18px!important;font-size:15px;font-weight:600;border-bottom:1px solid var(--wl)}\n#walytech-rgb-panel .waly-rgb-abas{display:flex!important;flex-direction:column!important;gap:3px;margin:0!important;padding:12px 10px!important;border:0!important;border-right:1px solid var(--wl)!important;overflow:auto}\n#walytech-rgb-panel .waly-rgb-aba{display:flex!important;align-items:center;gap:10px;flex:none!important;width:100%;padding:9px 11px!important;border:0!important;border-radius:10px!important;font-size:13px!important;text-align:left;background:none!important;color:inherit!important;opacity:.65}\n#walytech-rgb-panel .waly-rgb-aba:hover{opacity:1}\n#walytech-rgb-panel .waly-rgb-aba.waly-aba-ativa{background:var(--wl)!important;opacity:1}\n#walytech-rgb-panel svg{width:16px;height:16px;flex:none}\n#walytech-rgb-panel .waly-aba-section{overflow:auto;padding:16px 20px 22px!important}\n#walytech-rgb-panel .waly-tema-etq{margin:18px 0 8px!important;font-size:12px!important;font-weight:600;text-transform:none!important;letter-spacing:0!important;opacity:.6}\n#walytech-rgb-panel .waly-aba-section>.waly-tema-etq:first-child{margin-top:0!important}\n#walytech-rgb-panel .waly-bg-ligado{display:flex!important;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px;min-height:38px;margin:0!important}\n#walytech-rgb-panel .waly-bg-ligado input{appearance:none;flex:none;width:36px;height:20px;margin:0;border-radius:20px;background:rgb(127 127 127/.4);cursor:pointer;transition:background .15s}\n#walytech-rgb-panel .waly-bg-ligado input::before{content:\"\";display:block;width:14px;height:14px;margin:3px;border-radius:50%;background:#fff;transition:transform .15s}\n#walytech-rgb-panel .waly-bg-ligado input:checked{background:#22a565}\n#walytech-rgb-panel .waly-bg-ligado input:checked::before{transform:translateX(16px)}\n:is(#walytech-rgb-panel,#walytech-timer-panel) :is(.waly-rgb-reset,.waly-notif-test,.waly-tema-botao,.waly-timer-chip,.waly-timer-st,.waly-timer-agora,.wl-menu){\n  border:1px solid transparent!important;border-radius:10px!important;padding:9px 12px!important;background:var(--wl)!important;color:inherit!important;font-size:13px!important;cursor:pointer}\n:is(#walytech-rgb-panel,#walytech-timer-panel) :is(.waly-tema-botao,.waly-timer-chip,.wl-op).waly-sel{border-color:currentColor!important}\n#walytech-rgb-panel .wl-menu{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-bottom:8px}\n#walytech-rgb-panel .wl-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}\n#walytech-rgb-panel .wl-op{padding:8px;border:1px solid var(--wl);border-radius:12px;text-align:left;cursor:pointer;color:inherit;background:none}\n#walytech-rgb-panel .wl-op:hover{background:var(--wl)}\n#walytech-rgb-panel .wl-op b{display:block;margin-top:7px;font-weight:600}\n#walytech-rgb-panel .wl-op small{display:block;font-size:11px;line-height:1.3;opacity:.6}\n#walytech-rgb-panel .wl-mini{--g:3px;--q:4px;display:grid;grid-template:9px 1fr/9px 26px 1fr;gap:var(--g);height:58px;padding:var(--g);border-radius:7px;background:rgb(0 0 0/.35);overflow:hidden}\n#walytech-rgb-panel .wl-mini i{background:rgb(160 165 180/.45);border-radius:var(--q)}\n#walytech-rgb-panel .wl-mini i:first-child{grid-row:1/3}\n#walytech-rgb-panel .wl-mini i:nth-child(2){grid-column:2/4}\n[data-wl=original] .wl-mini{--g:0px!important;--q:0px!important;opacity:.6}\n[data-wl=classico] .wl-mini{--g:1px!important;--q:0px!important}\n[data-wl=vidro] .wl-mini{background:linear-gradient(135deg,#5b6ee1,#8b4fc6 55%,#2aa5a0)!important}\n[data-wl=compacto] .wl-mini{--g:1px!important;--q:2px!important;grid-template:5px 1fr/6px 22px 1fr!important}\n[data-wl=ilha] .wl-mini i:first-child{align-self:center;height:60%}\n[data-wl=ilha] .wl-mini i:nth-child(2){opacity:.25}\n#walytech-timer-panel#walytech-timer-panel{width:280px}\n#walytech-timer-panel>:not(.waly-rgb-topo){margin:10px 18px 0!important}\n#walytech-timer-panel>:last-child{margin-bottom:18px!important}\n#walytech-timer-panel .waly-timer-status{font-size:16px!important;font-weight:600;text-align:left!important;background:none!important;padding:0!important;border:0!important}\n#walytech-timer-panel .waly-timer-last{margin-top:2px!important;text-align:left!important;opacity:.6}\n#walytech-timer-panel .waly-timer-grid{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important}\n#walytech-timer-panel .waly-timer-chip{padding:8px 0!important;font-size:12px!important}\n#walytech-timer-panel :is(.waly-timer-st,.waly-timer-agora){display:block;width:calc(100% - 36px)!important}\n#walytech-timer-panel .waly-timer-st{background:#22a565!important;color:#fff!important}\n#walytech-timer-panel .waly-timer-st.waly-parar{background:#c24141!important}\n#walytech-timer-panel .wl-outro{display:flex;align-items:center;justify-content:space-between;gap:10px}\n#walytech-timer-panel .wl-outro input{width:64px;padding:7px;border-radius:9px;border:1px solid rgb(127 127 127/.3);background:transparent;color:inherit}\n/* textos na cor principal: sempre legíveis, mesmo com tema preto */\nhtml .text-primary.text-primary{color:var(--wn-ac)!important}\nhtml.waly-novo.dark :is(.bg-primary,.bg-secondary):is(button,a){box-shadow:inset 0 0 0 1px rgb(255 255 255/.12)}\n#walytech-rgb-panel .wl-temas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}\n#walytech-rgb-panel .wl-tema{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--wl);background:none;color:inherit;cursor:pointer}\n#walytech-rgb-panel .wl-tema:hover{background:var(--wl)}\n#walytech-rgb-panel .wl-tema i{width:22px;height:22px;border-radius:50%;border:1px solid rgb(127 127 127/.4)}\n#walytech-rgb-panel .waly-av-linha{display:flex!important;align-items:center;gap:10px;min-height:42px;border-bottom:1px solid var(--wl)}\n#walytech-rgb-panel .waly-av-rot{flex:1}\n#walytech-rgb-panel .waly-av-hex{display:block;margin:0!important;font-style:normal;font-size:11px;opacity:.55}\n#walytech-rgb-panel .waly-av-grupo{margin:18px 0 0!important;font-weight:600;font-size:13px!important;text-transform:none!important;letter-spacing:0!important}\n#walytech-rgb-panel input[type=color]{appearance:none;width:34px;height:26px;padding:0;border:1px solid rgb(127 127 127/.4)!important;border-radius:8px;overflow:hidden;background:none;cursor:pointer}\n#walytech-rgb-panel input[type=color]::-webkit-color-swatch-wrapper{padding:0}\n#walytech-rgb-panel input[type=color]::-webkit-color-swatch{border:0}\n#walytech-rgb-panel .waly-av-linha:not(.mudou) .waly-av-x{visibility:hidden}\nhtml.waly-novo:not(.dark){--wa-bubble-in:#fff!important;--wa-bubble-in-foreground:#1c2029!important;--wa-system:#e9ebf0!important;--wa-system-foreground:#4a5060!important;}\n@media (min-width:768px){\nhtml.waly-novo:is([data-waly-layout=vidro],[data-waly-layout=ilha]) #root>div.h-dvh>div.pr-16>header{color:var(--foreground)!important}\n}\n#walytech-rgb-panel .wl-card{padding:14px 16px;margin-bottom:10px;border:1px solid var(--wl);border-radius:14px}\n#walytech-rgb-panel .wl-card>.waly-tema-etq{margin-top:0!important}\n#walytech-rgb-panel :is(.waly-av-desc,.waly-av-anota,.waly-brilho-desc,.waly-teclas-desc){opacity:.6;font-size:12px!important;line-height:1.45;margin:2px 0 8px!important}\n#walytech-rgb-panel .wl-card:has(#waly-notif-msg:not(:checked))>:is(.waly-bg-ligado~*):not(:has(#waly-notif-msg)),\n#walytech-rgb-panel .wl-card:has(#waly-notif-pend:not(:checked))>:is(.waly-bg-ligado~*):not(:has(#waly-notif-pend)){opacity:.35;pointer-events:none}\n#walytech-rgb-panel .wl-tela{display:grid;grid-template:22px 150px/22px 1fr 1.7fr 22px;gap:5px;padding:6px;border-radius:12px;background:rgb(127 127 127/.3);font-size:12px}\n#walytech-rgb-panel .wl-tela>div{border-radius:7px;padding:6px;overflow:hidden}\n#walytech-rgb-panel .wl-tela>div>div{border-radius:7px;padding:6px 8px;margin-bottom:6px}\n#walytech-rgb-panel .wl-tela [data-cor]{cursor:pointer}\n#walytech-rgb-panel .wl-tela [data-cor]:hover:not(:has([data-cor]:hover)){outline:2px solid #3b9eff;outline-offset:1px}\n#walytech-rgb-panel .wl-corrigir{padding:5px 9px;border:0;border-radius:8px;background:#b45309;color:#fff;font-size:11px;cursor:pointer}\n#walytech-rgb-panel .wl-pisca{animation:wl-pisca 1.2s}\n@keyframes wl-pisca{0%,60%{background:rgb(59 158 255/.28)}}\n#walytech-pop-wrap .walytech-pop{background:var(--popover,#1b1e26)!important;color:var(--foreground,#f2f2f2)!important;border:1px solid rgb(127 127 127/.25)!important}\n#walytech-pop-wrap .walytech-pop-titulo{display:flex;align-items:center;gap:7px;text-transform:none!important;letter-spacing:0!important;font-size:12px!important}\n#walytech-pop-wrap svg{width:15px;height:15px;flex:none}\n/* janela de novidades */\n#walytech-novidades{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:20px;background:rgb(0 0 0/.6);font-size:14px}\n#walytech-novidades>div{display:flex;flex-direction:column;width:min(680px,100%);max-height:88vh;overflow:hidden;border-radius:20px;background:var(--popover,#1b1e26);color:var(--foreground,#f2f2f2);border:1px solid rgb(127 127 127/.25);box-shadow:0 30px 80px -20px rgb(0 0 0/.8)}\n#walytech-novidades header{display:flex;align-items:flex-start;justify-content:space-between;padding:22px 24px 10px}\n#walytech-novidades small{opacity:.6}\n#walytech-novidades h2{margin:2px 0 0;font-size:20px;font-weight:650}\n#walytech-novidades h3{margin:20px 0 10px;padding-top:18px;border-top:1px solid rgb(127 127 127/.2);font-size:14px;font-weight:600}\n#walytech-novidades section{overflow:auto;padding:10px 24px}\n#walytech-novidades ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 22px;margin:0;padding:0;list-style:none}\n#walytech-novidades li{display:flex;gap:12px}\n#walytech-novidades svg{width:20px;height:20px;flex:none}\n#walytech-novidades li b{display:block;font-weight:600}\n#walytech-novidades li span{font-size:13px;line-height:1.4;opacity:.7}\n#walytech-novidades footer{padding:14px 24px 20px;text-align:right}\n#walytech-novidades button{cursor:pointer;color:inherit;background:none;border:0}\n#walytech-novidades .wl-ok{padding:10px 24px;border-radius:12px;background:var(--foreground,#f2f2f2);color:var(--background,#15171d);font-weight:600}\n/* topo legível nos dois modos */\nhtml.waly-novo #root>div.h-dvh>div.pr-16>header :is(button,button *,a,a *):not(img):not([data-walytech-timer],[data-walytech-timer] *):not([class*=\"bg-emerald\"],[class*=\"bg-red\"],[class*=\"bg-destructive\"],[class*=\"bg-destructive\"] *){color:var(--waly-topo-letra)!important}\nhtml.waly-novo:not(.dark) #root header [data-walytech-timer]{filter:brightness(.55)}\nhtml.waly-novo:not(.dark) main [class*=\"--ticket-w\"]~div.flex-1>div.select-none{background:none!important}\nhtml.waly-novo #root>div.h-dvh>div.pr-16>header :is(button,a) svg{stroke:currentColor!important}\n/* layout Original: aplica as cores do topo e da equipe só se a pessoa escolher */\n/* papel de parede: painéis translúcidos para a imagem aparecer em todos os layouts */\n@media (min-width:768px){\nhtml.waly-novo.waly-bg main [class*=\"--ticket-w\"]~div.flex-1>div.select-none{background:none!important}\nhtml.waly-novo.waly-bg main [class*=\"--ticket-w\"]~div.flex-1>div.select-none>div:last-child{padding:14px 20px;border-radius:16px;background:color-mix(in oklab,var(--background) 80%,transparent)}\nhtml.waly-novo.waly-bg.waly-bg:is([data-waly-layout=ilha],.x) #root>div.h-dvh>div.pr-16>header :is(button,[class*=\"text-\"]){text-shadow:0 1px 4px var(--background)}\n}\n/* ícones do topo com o mesmo tamanho, traço e realce */\nhtml.waly-novo #root>div.h-dvh>div.pr-16>header button.h-9.w-9,html.waly-novo #root>div.h-dvh>div.pr-16>header button:has(>.lucide-bell){width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px!important;transition:background .15s}\nhtml.waly-novo #root>div.h-dvh>div.pr-16>header button:hover{background:var(--wn-hover)!important}\nhtml.waly-novo #root>div.h-dvh>div.pr-16>header button svg[viewBox=\"0 0 24 24\"]{width:18px!important;height:18px!important;stroke-width:1.8}\n#walytech-dica{position:fixed;z-index:2147483645;max-width:260px;padding:7px 11px;border-radius:10px;pointer-events:none;font-size:12px;font-weight:500;line-height:1.35;background:var(--foreground,#f2f2f2);color:var(--background,#15171d);box-shadow:0 8px 24px -8px rgb(0 0 0/.6);animation:wl-dica .12s}\n@keyframes wl-dica{from{opacity:0}}\n#walytech-rgb-panel .waly-rgb-topo>span{flex:1}\n#walytech-rgb-panel .wl-nov{display:flex;align-items:center;gap:7px;margin-right:8px;padding:6px 11px;border:0;border-radius:9px;background:var(--wl);color:inherit;font-size:12px;cursor:pointer}\n/* ===== cores: tudo parte da cor do tema e cada parte pode ser trocada ===== */\nhtml{--waly-destaque:oklch(from var(--primary) max(l,.72) c h);--wn-ac:var(--waly-destaque);\n  --waly-topo:var(--background);--waly-lista:var(--background);--waly-conversa:var(--background);--waly-equipe:var(--background);\n  --waly-topo-letra:var(--foreground);--waly-tela:color-mix(in oklab,var(--background) 45%,#000);--waly-tela2:var(--waly-destaque)}\nhtml:not(.dark){--waly-destaque:oklch(from var(--primary) min(l,.55) c h);--waly-tela:color-mix(in oklab,var(--background) 92%,#1e293b)}\nhtml[data-waly-layout=vidro]{--waly-tela2:oklch(.55 .16 280)}\nhtml.waly-novo.dark{--background:color-mix(in oklab,var(--primary) var(--waly-tinta,14%),#15171d)!important;--card:color-mix(in oklab,var(--background) 93%,#fff)!important;\n  --popover:color-mix(in oklab,var(--background) 94%,#fff)!important;--muted:color-mix(in oklab,var(--background) 88%,#fff)!important;--accent:color-mix(in oklab,var(--background) 82%,#fff)!important;\n  --sidebar:var(--background)!important;--border:color-mix(in oklab,var(--background) 88%,#fff)!important}\nhtml.waly-novo:not(.dark){--background:color-mix(in oklab,var(--primary) calc(var(--waly-tinta,14%)*.35),#fff)!important;--card:var(--background)!important;--popover:color-mix(in oklab,var(--background) 60%,#fff)!important;\n  --muted:color-mix(in oklab,var(--background) 94%,#0f172a)!important;--accent:color-mix(in oklab,var(--background) 91%,#0f172a)!important;--sidebar:var(--background)!important;--border:color-mix(in oklab,var(--background) 88%,#0f172a)!important}\nhtml.waly-novo{--wn-v:var(--waly-solidez,100%);--wn-c:var(--wn-v)}\nhtml.waly-novo[data-waly-layout=vidro]{--wn-v:var(--waly-solidez,56%)}\nhtml.waly-novo.waly-bg{--wn-v:var(--waly-solidez,78%);--wn-c:22%;background-color:var(--waly-tela)!important}\nhtml.waly-novo.waly-bg[data-waly-layout=vidro]{--wn-v:var(--waly-solidez,52%)}\nhtml.waly-novo.waly-bg.waly-chat{--wn-c:82%}\n@media (min-width:768px){\nhtml.waly-novo.waly-novo.waly-novo.waly-novo:not(.waly-bg) #root>div.h-dvh{background:radial-gradient(60rem 36rem at 0% 0%,color-mix(in oklab,var(--waly-destaque) calc(14%*var(--waly-luz,1)),transparent),transparent 70%),radial-gradient(50rem 34rem at 100% 100%,color-mix(in oklab,var(--waly-tela2) calc(12%*var(--waly-luz,1)),transparent),transparent 70%),var(--waly-tela)!important}\nhtml.waly-novo.waly-novo.waly-novo.waly-novo:not(.waly-bg)[data-waly-layout=vidro] #root>div.h-dvh{background:radial-gradient(45rem 34rem at 8% 0%,color-mix(in oklab,var(--waly-destaque) calc(42%*var(--waly-luz,1)),transparent),transparent 70%),radial-gradient(52rem 40rem at 95% 95%,color-mix(in oklab,var(--waly-tela2) calc(42%*var(--waly-luz,1)),transparent),transparent 70%),var(--waly-tela)!important}\nhtml.waly-novo.waly-novo.waly-novo.waly-novo #root>div.h-dvh>aside.bg-sidebar{background:color-mix(in oklab,var(--sidebar) var(--wn-v),transparent)!important;color:var(--sidebar-foreground)}\nhtml.waly-novo.waly-novo.waly-novo.waly-novo:not([data-waly-layout=ilha]) #root>div.h-dvh>div.pr-16>header{background:color-mix(in oklab,var(--waly-topo) var(--wn-v),transparent)!important}\nhtml.waly-novo.waly-novo.waly-novo.waly-novo #root>aside.w-16{background:color-mix(in oklab,var(--waly-equipe) var(--wn-v),transparent)!important}\nhtml.waly-novo.waly-novo.waly-novo.waly-novo main [class*=\"--ticket-w\"]{background:color-mix(in oklab,var(--waly-lista) var(--wn-v),transparent)!important}\nhtml.waly-novo.waly-novo.waly-novo.waly-novo main [class*=\"--ticket-w\"]~div.flex-1{background:color-mix(in oklab,var(--waly-conversa) var(--wn-c),transparent)!important}\nhtml.waly-novo.waly-novo.waly-novo.waly-novo main [class*=\"--ticket-w\"]~div.flex-1 [class*=\"bg-wa-chat-bg\"]{background-color:transparent!important}\nhtml.waly-novo.waly-novo.waly-novo.waly-novo main [class*=\"--ticket-w\"]>div[class*=\"bg-background\"]{background:transparent!important}\n}\nhtml:not(.waly-novo)[style*=\"--waly-topo:\"] #root>div.h-dvh>div.pr-16>header{background:var(--waly-topo)!important}\nhtml:not(.waly-novo)[style*=\"--waly-topo-letra:\"] #root>div.h-dvh>div.pr-16>header :is(button,button *:not(img)){color:var(--waly-topo-letra)!important;stroke:currentColor!important}\nhtml:not(.waly-novo)[style*=\"--waly-equipe:\"] #root>aside.w-16{background:var(--waly-equipe)!important}\nhtml:not(.waly-novo)[style*=\"--waly-lista:\"] main [class*=\"--ticket-w\"]{background:var(--waly-lista)!important}\nhtml:not(.waly-novo)[style*=\"--waly-conversa:\"]:not(.waly-bg) main [class*=\"--ticket-w\"]~div.flex-1,html:not(.waly-novo)[style*=\"--waly-conversa:\"] [class*=\"bg-wa-chat-bg\"]{background:var(--waly-conversa)!important}\nhtml:not(.waly-novo) #walytech-rgb-panel :is([data-var=\"--waly-tela\"],[data-var=\"--waly-tela2\"],.wl-ajustes,.wl-tinta){display:none!important}\n#walytech-rgb-panel .wl-aj{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:10px}\n#walytech-rgb-panel .wl-aj input{grid-column:1/-1;width:100%;accent-color:var(--waly-destaque)}\n#walytech-rgb-panel .wl-aj output{opacity:.6}\n#walytech-rgb-panel .wl-presas{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--wl);font-size:12px;line-height:1.4}\n#walytech-rgb-panel .wl-presas[hidden]{display:none}\n#walytech-rgb-panel .wl-presas button{flex:none;padding:6px 10px;border:0;border-radius:8px;background:var(--foreground);color:var(--background);cursor:pointer}\nhtml.waly-novo.waly-novo[data-waly-layout=ilha][style*=\"--waly-topo:\"] #root>div.h-dvh>div.pr-16>header{background:var(--waly-topo)!important}\n";
+  var estiloNovo = document.createElement('style');
+  estiloNovo.id = 'walytech-novo';
+  estiloNovo.textContent = NOVO_CSS;
+  document.head.appendChild(estiloNovo);
+
+  // ---------- layout novo + barra lateral configurável ----------
+  // Itens: {t:'link',c:caminho} | {t:'nativo',k:ícone lucide} | {t:'url',u} | {t:'pasta',f:[...]} | {t:'update'} | {t:'sep'}; r = nome, e = ícone escolhido.
+  var LAYOUT_KEY = 'walytechLayoutNovo';
+  var MENU_KEY = 'walytechMenuBarra';
+  var MENU_CAT_KEY = 'walytechMenuCatalogo';
+  var MENU_NATIVOS = {
+    'star': 'Favoritos', 'list-check': 'Tarefas', 'columns3': 'Fluxos de Trabalho', 'headset': 'Atendimento',
+    'calendar-days': 'Agendamento', 'file-spreadsheet': 'Cadastros', 'speech': 'Canais de Comunicação',
+    'folder-tree': 'Banco de Arquivos', 'settings': 'Configurações', 'circle-user': 'Minha Conta'
+  };
+  var MENU_LINKS = {
+    '/tickets': 'Chat', '/tickets/service-report': 'Relatório de Atendimentos', '/registrations/customers': 'Cadastro de Clientes',
+    '/contacts': 'Agenda de Contatos', '/contact-portfolio': 'Carteira de Contatos', '/quick-messages': 'Mensagens Rápidas',
+    '/blacklist': 'Contatos Bloqueados', '/notes/list': 'Recados', '/scheduling': 'Compromissos',
+    '/scheduling/integrations': 'Agendas Externas', '/interactive-templates': 'Templates Interativos', '/settings/general': 'Configurações Gerais',
+    '/tags': 'Tags', '/settings/applinks': 'Baixar Aplicativos', '/account/profile': 'Perfil', '/account/security': 'Segurança',
+    '/account/notifications': 'Notificações', '/reviews': 'Avaliações'
+  };
+  var C = 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20';
+  var ICONES = {
+    estrela: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z',
+    pessoa: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8a4 4 0 0 0 0-8',
+    pessoas: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8a4 4 0 0 0 0-8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+    agenda: 'M4 4a2 2 0 0 1 2-2h14v20H6a2 2 0 0 1-2-2zM2 7h4M2 12h4M2 17h4M13 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5M9 17c.5-2 2-3 4-3s3.5 1 4 3',
+    maleta: 'M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20',
+    raio: 'M13 2L3 14h9l-1 8 10-12h-9z',
+    bloqueio: C + 'M4.9 4.9l14.2 14.2',
+    nota: 'M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9zM15 3v6h6',
+    calendario: 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18',
+    link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
+    blocos: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+    ajustes: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+    etiqueta: 'M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01',
+    celular: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01',
+    cadeado: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4',
+    sino: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0',
+    globo: C + 'M2 12h20M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20',
+    pasta: 'M4 20a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2z',
+    arquivo: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
+    casa: 'M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10',
+    grafico: 'M3 3v18h18M8 17v-5M13 17V7M18 17v-8',
+    dinheiro: 'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+    conversa: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+    relogio: C + 'M12 6v6l4 2',
+    imagem: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7a1.5 1.5 0 1 0 0 3a1.5 1.5 0 0 0 0-3M21 15l-5-5L5 21',
+    gota: 'M12 2.7l5.7 5.7a8 8 0 1 1-11.3 0z',
+    teclado: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10',
+    layout: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M9 9h12',
+    lapis: 'M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z',
+    subir: 'M18 15l-6-6-6 6', descer: 'M6 9l6 6 6-6', fechar: 'M18 6L6 18M6 6l12 12', mais: 'M12 5v14M5 12h14'
+  };
+  var ICONES_UI = ['subir', 'descer', 'fechar', 'mais'];
+  function svgDe(k) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICONES[k] + '"/></svg>';
+  }
+  function icone(k) {
+    var s = document.createElement('span');
+    s.innerHTML = svgDe(k);
+    return s.firstChild;
+  }
+  var MENU_ICONE = {
+    '/contacts': 'agenda', '/contact-portfolio': 'maleta', '/quick-messages': 'raio', '/blacklist': 'bloqueio', '/notes/list': 'nota',
+    '/scheduling': 'calendario', '/scheduling/integrations': 'link', '/interactive-templates': 'blocos', '/settings/general': 'ajustes',
+    '/tags': 'etiqueta', '/settings/applinks': 'celular', '/account/profile': 'pessoa', '/account/security': 'cadeado',
+    '/account/notifications': 'sino', '/reviews': 'estrela'
+  };
+  var MENU_SVG = { '/tickets': SVG_CHAT, '/tickets/service-report': SVG_REL, '/registrations/customers': SVG_CLI };
+
+  function lerJson(k, padrao) {
+    try { return JSON.parse(localStorage.getItem(k)) || padrao; } catch (e) { return padrao; }
+  }
+  function gravarJson(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { mostrarToast('Não foi possível salvar o menu.', true); }
+  }
+  var LAYOUTS = [
+    ['original', 'Original', 'O visual da 2.8, com as melhorias'], ['cartoes', 'Cartões', 'Painéis soltos e arredondados'],
+    ['classico', 'Clássico', 'Reto e inspirado no original'], ['vidro', 'Vidro', 'Translúcido, com mais cor'],
+    ['compacto', 'Compacto', 'Mais conversas na tela'], ['ilha', 'Ilha', 'Barras flutuantes e tela limpa']
+  ];
+  function layoutAtual() {
+    var v = null;
+    try { v = localStorage.getItem(LAYOUT_KEY); } catch (e) {}
+    return LAYOUTS.some(function (l) { return l[0] === v; }) ? v : 'cartoes';
+  }
+  function layoutLigado() { return layoutAtual() !== 'original'; }
+  function layoutAplicar(novo) {
+    if (novo) { try { localStorage.setItem(LAYOUT_KEY, novo); } catch (e) {} loopLink(); }
+    document.documentElement.classList.toggle('waly-novo', layoutLigado());
+    document.documentElement.setAttribute('data-waly-layout', layoutAtual());
+    ajustesAplicar();
+  }
+
+  // Ajustes finos, guardados por layout: [chave, nome, mínimo, máximo, unidade, passo].
+  var AJUSTES_KEY = 'walytechAjustes';
+  var AJUSTES = [
+    ['cantos', 'Cantos arredondados', 0, 36, 'px', 1], ['espaco', 'Espaço entre os painéis', 0, 28, 'px', 1],
+    ['solidez', 'Solidez dos painéis', 20, 100, '%', 1], ['luz', 'Brilho colorido do fundo', 0, 2.5, '', .1]
+  ];
+  var TINTA = ['tinta', 'Quanto a cor tinge os painéis', 0, 60, '%', 1];
+  var AJUSTES_PADRAO = {
+    cartoes: [20, 10, 100], classico: [0, 0, 100], vidro: [20, 10, 56], compacto: [10, 5, 100], ilha: [26, 12, 100]
+  };
+  function ajusteValor(a) {
+    var o = (lerJson(AJUSTES_KEY, {})[layoutAtual()] || {})[a[0]];
+    if (typeof o === 'number') return Math.max(a[2], Math.min(a[3], o));
+    if (a[0] === 'tinta') return 14;
+    if (a[0] === 'luz') return 1;
+    return (AJUSTES_PADRAO[layoutAtual()] || AJUSTES_PADRAO.cartoes)[['cantos', 'espaco', 'solidez'].indexOf(a[0])];
+  }
+  function ajustesAplicar() {
+    var o = lerJson(AJUSTES_KEY, {})[layoutAtual()] || {}, st = document.documentElement.style;
+    AJUSTES.concat([TINTA]).forEach(function (a) {
+      if (typeof o[a[0]] === 'number') st.setProperty('--waly-' + a[0], ajusteValor(a) + a[4]);
+      else st.removeProperty('--waly-' + a[0]);
+    });
+  }
+  function ajusteControle(a) {
+    var l = document.createElement('label');
+    l.className = 'wl-aj' + (a === TINTA ? ' wl-tinta' : '');
+    var out = document.createElement('output'), i = document.createElement('input');
+    Object.assign(i, { type: 'range', min: a[2], max: a[3], step: a[5] });
+    l.append(a[1], out, i);
+    l.mostrar = function () {
+      i.value = ajusteValor(a);
+      out.textContent = a[0] === 'luz' ? Math.round(i.value * 100) + '%' : i.value + a[4];
+    };
+    i.addEventListener('input', function () {
+      var t = lerJson(AJUSTES_KEY, {}), k = layoutAtual();
+      t[k] = t[k] || {};
+      t[k][a[0]] = Number(i.value);
+      gravarJson(AJUSTES_KEY, t);
+      ajustesAplicar();
+      l.mostrar();
+    });
+    l.mostrar();
+    return l;
+  }
+  function ajustesMostrar() {
+    painel.querySelectorAll('.wl-aj').forEach(function (l) { l.mostrar(); });
+    var n = Object.keys(avancSalvo()).length, p = painel.querySelector('.wl-presas');
+    p.hidden = !n;
+    p.firstChild.textContent = n === 1 ? '1 cor foi fixada no Avançado e não acompanha a cor do tema.' : n + ' cores foram fixadas no Avançado e não acompanham a cor do tema.';
+  }
+
+  function menuPadrao() {
+    var nat = function (k) { return { t: 'nativo', k: k }; };
+    return [
+      { t: 'link', c: '/tickets' }, { t: 'link', c: '/contacts' }, { t: 'link', c: '/registrations/customers' },
+      { t: 'link', c: '/tickets/service-report' }, { t: 'sep' }
+    ].concat(Object.keys(MENU_NATIVOS).slice(0, 8).map(nat), [{ t: 'sep' }, nat('settings'), nat('circle-user'), { t: 'update' }]);
+  }
+
+  // Aceita só o formato conhecido (a configuração pode vir de um arquivo importado).
+  function menuLimpar(lista, dentro) {
+    if (!Array.isArray(lista)) return null;
+    return lista.map(function (i) {
+      if (!i || typeof i !== 'object') return null;
+      var o = { t: i.t };
+      if (i.r) o.r = String(i.r).slice(0, 40);
+      if (ICONES.hasOwnProperty(i.e)) o.e = i.e;
+      if (i.t === 'link' && /^\/[\w\-\/]*$/.test(i.c)) o.c = i.c;
+      else if (i.t === 'nativo' && /^[\w-]+$/.test(i.k)) o.k = i.k;
+      else if (i.t === 'url' && /^https?:\/\//i.test(i.u)) o.u = String(i.u);
+      else if (i.t === 'pasta' && !dentro) o.f = menuLimpar(i.f || [], true);
+      else if (i.t !== 'sep' && i.t !== 'update') return null;
+      return o;
+    }).filter(Boolean);
+  }
+  function menuCfg() {
+    var c = lerJson(MENU_KEY, null) || {};
+    return { itens: menuLimpar(c.itens) || menuPadrao(), fora: Array.isArray(c.fora) ? c.fora : [] };
+  }
+  function menuSalvar(c) { gravarJson(MENU_KEY, c); loopLink(); }
+
+  function menuTodos(itens) {
+    return itens.reduce(function (a, i) { return a.concat(i, i.f || []); }, []);
+  }
+  function menuCatalogo() { return Object.assign({}, lerJson(MENU_CAT_KEY, {}), MENU_LINKS); }
+
+  // Botões originais da barra, achados pelo ícone (não dependem do idioma).
+  function nativos() {
+    var nav = getNav(), m = {};
+    if (!nav) return m;
+    nav.querySelectorAll('button').forEach(function (b) {
+      if (b.closest('[' + MARCA_GRUPO + ']')) return;
+      var s = b.querySelector('svg');
+      var k = s && (s.getAttribute('class') || '').match(/lucide-([\w-]+)/);
+      if (k && !m[k[1]]) m[k[1]] = b;
+    });
+    return m;
+  }
+
+  function menuNome(i) {
+    if (i.r) return i.r;
+    if (i.t === 'link') return menuCatalogo()[i.c] || i.c;
+    if (i.t === 'nativo') return MENU_NATIVOS[i.k] || i.k;
+    return { url: 'Link', pasta: 'Pasta', update: 'Baixar atualizações', sep: 'Divisória' }[i.t];
+  }
+  function menuIcone(i) {
+    var k = i.e || (i.t === 'link' && !MENU_SVG[i.c] && (MENU_ICONE[i.c] || 'arquivo')) || { url: 'globo', pasta: 'pasta' }[i.t];
+    if (k) return icone(k);
+    var nat = i.t === 'nativo' && nativos()[i.k];
+    if (nat) return nat.querySelector('svg').cloneNode(true);
+    var s = document.createElement('span');
+    s.innerHTML = i.t === 'update' ? SVG_DL : (MENU_SVG[i.c] || '');
+    return s.firstElementChild || s;
+  }
+
+  function menuAbrir(i, ancora) {
+    if (i.t !== 'pasta') menuFecharPop();
+    if (i.t === 'update') baixarAtualizacao();
+    else if (i.t === 'url') window.open(i.u, '_blank', 'noopener');
+    else if (i.t === 'nativo') { var b = nativos()[i.k]; if (b) b.click(); }
+    else if (i.t === 'link' && !rotaAtiva(i.c)) navegar(hrefCompleto(i.c));
+    else if (i.t === 'pasta') menuPop(i, ancora);
+  }
+
+  function menuFecharPop() {
+    var p = document.getElementById('walytech-menu-pop');
+    if (p) p.remove();
+  }
+  function menuPop(i, ancora) {
+    var aberto = document.getElementById('walytech-menu-pop');
+    menuFecharPop();
+    if (aberto && aberto.__item === i) return;
+    var p = document.createElement('div');
+    p.id = 'walytech-menu-pop';
+    p.__item = i;
+    var t = document.createElement('b');
+    t.textContent = menuNome(i);
+    p.appendChild(t);
+    i.f.forEach(function (f) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.append(menuIcone(f), menuNome(f));
+      b.onclick = function () { menuAbrir(f, b); };
+      p.appendChild(b);
+    });
+    if (!i.f.length) p.append('Pasta vazia. Clique com o botão direito na barra para editar.');
+    document.body.appendChild(p);
+    var r = ancora.getBoundingClientRect();
+    p.style.left = (r.right + 14) + 'px';
+    p.style.top = Math.max(10, Math.min(r.top, innerHeight - p.offsetHeight - 10)) + 'px';
+  }
+
+  function menuMontar(wrap, recolhida) {
+    var c = menuCfg(), nat = nativos();
+    var usados = menuTodos(c.itens).filter(function (i) { return i.t === 'nativo'; }).map(function (i) { return i.k; });
+    // Menu que o app criou depois e ainda não está na configuração: aparece no fim, para ninguém perder acesso.
+    var novos = Object.keys(nat).filter(function (k) { return usados.indexOf(k) < 0 && c.fora.indexOf(k) < 0; })
+      .map(function (k) { return { t: 'nativo', k: k }; });
+    var existe = function (i) { return i.t !== 'nativo' || nat[i.k]; };
+    c.itens.concat(novos).filter(existe).forEach(function (i) {
+      if (i.t === 'sep') {
+        var d = document.createElement('div');
+        d.className = 'wm-sep';
+        wrap.appendChild(d);
+        return;
+      }
+      if (i.f) i.f = i.f.filter(existe);
+      var a = montarLink({ rotulo: '', caminho: i.t === 'link' ? i.c : '', svg: '' }, recolhida);
+      menuVestir(a, menuIcone(i), menuNome(i), recolhida, function () { menuAbrir(i, a); });
+      if (i.t === 'nativo') a.setAttribute('data-wm-nat', i.k);
+      wrap.appendChild(a);
+    });
+    var ed = montarLink({ rotulo: '', caminho: '', svg: '' }, recolhida);
+    menuVestir(ed, icone('lapis'), 'Personalizar barra', recolhida, menuEditor);
+    ed.classList.add('wm-editar');
+    wrap.appendChild(ed);
+  }
+  function menuVestir(a, icone, nome, recolhida, acao) {
+    a.title = nome;
+    a.setAttribute('aria-label', nome);
+    a.setAttribute('role', 'button');
+    a.style.cursor = 'pointer';
+    a.tabIndex = 0;
+    a.replaceChildren(icone);
+    if (!recolhida) {
+      var s = document.createElement('span');
+      s.className = 'flex-1 text-left truncate';
+      s.textContent = nome;
+      a.appendChild(s);
+    }
+    // Captura: roda antes do clique padrão de montarLink.
+    a.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopImmediatePropagation(); acao(); }, true);
+    a.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); acao(); } });
+  }
+
+  function menuAssinatura() {
+    return localStorage.getItem(MENU_KEY) + Object.keys(nativos()).join();
+  }
+  function menuPintar(wrap) {
+    wrap.querySelectorAll('[' + MARCA + ']').forEach(function (a) { pintarAtivo(a, { caminho: a.getAttribute(MARCA) }); });
+    var nat = nativos();
+    wrap.querySelectorAll('[data-wm-nat]').forEach(function (a) {
+      var b = nat[a.getAttribute('data-wm-nat')];
+      a.classList.toggle('bg-sidebar-accent', !!b && b.classList.contains('bg-sidebar-accent'));
+    });
+  }
+
+  // Aprende páginas novas quando um submenu do app é aberto (varia conforme a permissão do usuário).
+  function menuAprender() {
+    var f = document.querySelector('#root .bg-flyout:not(.-translate-x-full)');
+    if (!f) return;
+    var cat = menuCatalogo(), extra = lerJson(MENU_CAT_KEY, {}), mudou = false, base = getBase().replace(/\/$/, '');
+    f.querySelectorAll('a[href]').forEach(function (a) {
+      var c = a.pathname.indexOf(base) === 0 ? a.pathname.slice(base.length) : a.pathname;
+      var sp = a.querySelector('span');
+      var nome = ((sp && sp.textContent) || a.textContent).trim().slice(0, 40);
+      if (a.origin !== location.origin || !nome || cat[c] || !/^\/[\w\-\/]+$/.test(c)) return;
+      extra[c] = nome;
+      mudou = true;
+    });
+    if (mudou) gravarJson(MENU_CAT_KEY, extra);
+  }
+
+  function menuEditor() {
+    menuFecharPop();
+    var velho = document.getElementById('walytech-menu-ed');
+    if (velho) { velho.remove(); return; }
+    var c = menuCfg(), arr = null;
+    var E = function (tag, props, filhos) {
+      var n = Object.assign(document.createElement(tag), props || {});
+      (filhos || []).forEach(function (f) { n.append(f); });
+      return n;
+    };
+    var B = function (txt, dica, fn) {
+      var b = E('button', { type: 'button', title: dica || '', onclick: fn });
+      b.append(ICONES[txt] ? icone(txt) : txt);
+      return b;
+    };
+    // Grade de ícones que abre embaixo da linha.
+    var escolherIcone = function (it, r) {
+      var g = r.nextElementSibling;
+      if (g && g.className === 'wm-icones') { g.remove(); return; }
+      var usar = function (k) { return function () { if (k) it.e = k; else delete it.e; salvar(); }; };
+      g = E('div', { className: 'wm-icones' }, Object.keys(ICONES).filter(function (k) { return ICONES_UI.indexOf(k) < 0; })
+        .map(function (k) { return B(k, k, usar(k)); }));
+      g.append(B('Ícone padrão', '', usar(null)));
+      r.after(g);
+    };
+    var salvar = function () { menuSalvar(c); desenhar(); };
+    var ed = E('div', { id: 'walytech-menu-ed' });
+    var esq = E('div'), dir = E('div');
+
+    var mover = function (de, i, para, pos) {
+      var item = de[i];
+      if (item.f && para !== c.itens) return;
+      de.splice(i, 1);
+      if (de === para && i < pos) pos--;
+      para.splice(pos, 0, item);
+      salvar();
+    };
+    var linha = function (lista, i, dentro) {
+      var it = lista[i];
+      var r = E('div', { className: 'wm-row' + (dentro ? ' dentro' : ''), draggable: true });
+      r.ondragstart = function (e) { arr = { l: lista, i: i }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); };
+      r.ondragover = function (e) { if (arr) { e.preventDefault(); r.classList.add('alvo'); } };
+      r.ondragleave = function () { r.classList.remove('alvo'); };
+      r.ondrop = function (e) {
+        e.preventDefault();
+        var a = arr;
+        arr = null;
+        r.classList.remove('alvo');
+        if (!a || a.l[a.i] === it) return;
+        // Metade de baixo de uma pasta: entra nela. Senão, fica antes da linha.
+        var q = r.getBoundingClientRect();
+        if (it.f && !a.l[a.i].f && e.clientY > q.top + q.height / 2) mover(a.l, a.i, it.f, it.f.length);
+        else mover(a.l, a.i, lista, i);
+      };
+      if (it.t === 'sep') r.append(E('span', { textContent: 'Divisória', style: 'flex:1;opacity:.5;padding:5px' }));
+      else {
+        var bi = E('button', { type: 'button', title: 'Trocar ícone', onclick: function () { escolherIcone(it, r); } }, [menuIcone(it)]);
+        r.append(bi,
+          E('input', { value: menuNome(it), title: 'Nome', onchange: function () { it.r = this.value.trim(); salvar(); } }));
+      }
+      r.append(B('subir', 'Subir', function () { if (i) mover(lista, i, lista, i - 1); }),
+        B('descer', 'Descer', function () { if (i < lista.length - 1) mover(lista, i, lista, i + 2); }),
+        B('fechar', 'Tirar da barra', function () {
+          menuTodos([it]).forEach(function (x) { if (x.t === 'nativo' && c.fora.indexOf(x.k) < 0) c.fora.push(x.k); });
+          lista.splice(i, 1);
+          salvar();
+        }));
+      return r;
+    };
+    var por = function (item) {
+      if (item.t === 'nativo') c.fora = c.fora.filter(function (k) { return k !== item.k; });
+      c.itens.push(item);
+      salvar();
+      esq.scrollTop = esq.scrollHeight;
+    };
+    var desenhar = function () {
+      var topo = esq.scrollTop;
+      esq.replaceChildren(E('h4', { textContent: 'Na barra (arraste para ordenar ou soltar dentro de uma pasta)' }));
+      c.itens.forEach(function (it, i) {
+        esq.append(linha(c.itens, i));
+        (it.f || []).forEach(function (_, j) { esq.append(linha(it.f, j, true)); });
+      });
+      esq.scrollTop = topo;
+
+      var todos = menuTodos(c.itens);
+      var tem = function (campo, v) { return todos.some(function (x) { return x[campo] === v; }); };
+      var opcao = function (item) {
+        return E('button', { type: 'button', className: 'wm-add', onclick: function () { por(item); } },
+          [menuIcone(item), menuNome(item), E('i', {}, [icone('mais')])]);
+      };
+      var nome = E('input', { placeholder: 'Nome' }), url = E('input', { placeholder: 'https://…' });
+      var cat = menuCatalogo();
+      dir.replaceChildren(
+        E('h4', { textContent: 'Link externo' }),
+        E('div', { className: 'wm-novo' }, [nome, url, B('mais', 'Adicionar link', function () {
+          if (!/^https?:\/\//i.test(url.value.trim())) { mostrarToast('O link precisa começar com https://', true); return; }
+          por({ t: 'url', u: url.value.trim(), r: nome.value.trim() });
+        })]),
+        E('h4', { textContent: 'Páginas' }));
+      Object.keys(cat).filter(function (k) { return !tem('c', k); }).forEach(function (k) { dir.append(opcao({ t: 'link', c: k })); });
+      dir.append(E('h4', { textContent: 'Menus completos', style: 'margin-top:14px' }));
+      Object.keys(nativos()).filter(function (k) { return !tem('k', k); }).forEach(function (k) { dir.append(opcao({ t: 'nativo', k: k })); });
+      if (!todos.some(function (x) { return x.t === 'update'; })) dir.append(opcao({ t: 'update' }));
+      dir.append(E('small', { textContent: 'Falta alguma página? Abra o submenu dela no app uma vez e ela aparece aqui.' }));
+    };
+
+    var arq = E('input', { type: 'file', accept: '.json', style: 'display:none' });
+    arq.onchange = function () {
+      arq.files[0].text().then(function (t) {
+        var j = JSON.parse(t), l = menuLimpar(j.itens);
+        if (!l) throw 0;
+        c = { itens: l, fora: Array.isArray(j.fora) ? j.fora.map(String) : [] };
+        salvar();
+      }).catch(function () { mostrarToast('Arquivo de menu inválido.', true); });
+    };
+    ed.append(
+      E('header', {}, [E('b', { textContent: 'Personalizar barra lateral' }), B('Pronto', '', function () { ed.remove(); })]),
+      E('div', { className: 'wm-cols' }, [esq, dir]),
+      E('footer', {}, [
+        B('Nova pasta', 'Agrupa itens em um submenu seu', function () { por({ t: 'pasta', r: 'Nova pasta', f: [] }); }),
+        B('Nova divisória', '', function () { por({ t: 'sep' }); }),
+        B('Exportar', 'Baixa um arquivo para usar em outro PC', function () {
+          var u = URL.createObjectURL(new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' }));
+          E('a', { href: u, download: 'walytech-menu.json' }).click();
+          setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+        }),
+        B('Importar', '', function () { arq.click(); }), arq,
+        B('Restaurar padrão', '', function () {
+          if (!confirm('Voltar a barra lateral ao padrão?')) return;
+          c = { itens: menuPadrao(), fora: [] };
+          salvar();
+        })]));
+    desenhar();
+    document.body.appendChild(ed);
+  }
+
+  document.addEventListener('contextmenu', function (ev) {
+    if (!ev.target.closest || !ev.target.closest('aside.bg-sidebar')) return;
+    ev.preventDefault();
+    if (!document.getElementById('walytech-menu-ed')) menuEditor();
+  });
+  document.addEventListener('mousedown', function (ev) {
+    var p = document.getElementById('walytech-menu-pop');
+    if (p && !p.contains(ev.target) && !(ev.target.closest && ev.target.closest('[' + MARCA_GRUPO + ']'))) p.remove();
+  }, true);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    menuFecharPop();
+    var e = document.getElementById('walytech-menu-ed');
+    if (e) e.remove();
+  });
+  layoutAplicar();
+
+  // ---------- painéis do lápis e do relógio ----------
+  // Só reorganiza o que criarPainel montou; ids e classes continuam, então os eventos antigos seguem valendo.
+  function painelReorganizar() {
+    var q = function (s) { return painel.querySelector(s); };
+    var sec = function (n) { return q('[data-walysec="' + n + '"]'); };
+    ['modo', 'luz'].forEach(function (n) {
+      while (sec(n).firstChild) sec('cor').appendChild(sec(n).firstChild);
+      sec(n).remove();
+      q('[data-walyaba="' + n + '"]').remove();
+    });
+    var lay = document.createElement('section');
+    lay.className = 'waly-aba-section';
+    lay.setAttribute('data-walysec', 'layout');
+    lay.innerHTML = '<div class="waly-tema-etq">Layout</div><div class="wl-grade">' + LAYOUTS.map(function (l) {
+      return '<button type="button" class="wl-op" data-wl="' + l[0] + '"><span class="wl-mini"><i></i><i></i><i></i><i></i></span><b>' + l[1] + '</b><small>' + l[2] + '</small></button>';
+    }).join('') + '</div><div class="waly-tema-etq">Barra lateral</div><button type="button" class="wl-menu">' + svgDe('lapis') + 'Personalizar barra lateral</button>';
+    sec('cor').after(lay);
+    var logo = q('#waly-topo-logo').parentNode;
+    lay.querySelector('.wl-menu').after(logo, logo.nextElementSibling || '');
+    var marcar = function () {
+      lay.querySelectorAll('.wl-op').forEach(function (b) { b.classList.toggle('waly-sel', b.getAttribute('data-wl') === layoutAtual()); });
+    };
+    lay.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.wl-op');
+      if (b) { layoutAplicar(b.getAttribute('data-wl')); marcar(); ajustesMostrar(); }
+      if (ev.target.closest('.wl-menu')) { fecharPainel(); menuEditor(); }
+    });
+    marcar();
+    var nov = document.createElement('button');
+    nov.type = 'button';
+    nov.className = 'wl-nov';
+    nov.innerHTML = svgDe('nota') + 'Novidades';
+    nov.onclick = function () { fecharPainel(); novidadesAbrir(); };
+    q('.waly-rgb-topo .waly-rgb-x').before(nov);
+    var abaLay = document.createElement('button');
+    abaLay.type = 'button';
+    abaLay.className = 'waly-rgb-aba';
+    abaLay.setAttribute('data-walyaba', 'layout');
+    q('[data-walyaba="cor"]').after(abaLay);
+    [['cor', 'Aparência', 'gota'], ['layout', 'Layout', 'layout'], ['fundo', 'Fundo', 'imagem'], ['foto', 'Fotos', 'pessoa'],
+      ['notif', 'Notificações', 'sino'], ['ata', 'Atalhos', 'teclado'], ['avanc', 'Avançado', 'ajustes']].forEach(function (a) {
+      var b = q('[data-walyaba="' + a[0] + '"]');
+      b.innerHTML = svgDe(a[2]) + '<span>' + a[1] + '</span>';
+      b.parentNode.appendChild(b);
+    });
+    var tinta = ajusteControle(TINTA), presas = document.createElement('div'), soltar = document.createElement('button');
+    presas.className = 'wl-presas';
+    soltar.type = 'button';
+    soltar.textContent = 'Soltar';
+    soltar.onclick = function () { gravarJson(avancChave(), {}); aplicarCor(corSalva(), false); avancMostrar(); };
+    presas.append(document.createElement('span'), soltar);
+    q('[data-walysec="cor"] .waly-rgb-reset').after(tinta, presas);
+    var aj = document.createElement('div'), volta = document.createElement('button');
+    aj.className = 'wl-ajustes';
+    aj.innerHTML = '<div class="waly-av-desc">Cada layout guarda os próprios ajustes.</div>';
+    volta.type = 'button';
+    volta.className = 'wl-menu';
+    volta.textContent = 'Restaurar este layout';
+    volta.onclick = function (ev) {
+      ev.stopPropagation();
+      var t = lerJson(AJUSTES_KEY, {});
+      delete t[layoutAtual()];
+      gravarJson(AJUSTES_KEY, t);
+      ajustesAplicar();
+      ajustesMostrar();
+    };
+    AJUSTES.forEach(function (a) { aj.appendChild(ajusteControle(a)); });
+    aj.appendChild(volta);
+    var tAj = document.createElement('div');
+    tAj.className = 'waly-tema-etq';
+    tAj.textContent = 'Ajustes deste layout';
+    lay.querySelector('.wl-grade').after(tAj, aj);
+    avancReorganizar();
+    sec('ata').querySelector('.waly-teclas-desc').textContent = 'Clique na tecla e pressione a nova combinação. Esc cancela.';
+    painel.querySelectorAll('.waly-aba-section').forEach(function (s) {
+      var card = null;
+      Array.from(s.childNodes).forEach(function (n) {
+        if (!card || (n.classList && n.classList.contains('waly-tema-etq'))) {
+          card = document.createElement('div');
+          card.className = 'wl-card';
+          s.appendChild(card);
+        }
+        card.appendChild(n);
+      });
+    });
+  }
+
+  // Temas prontos: cor principal e, para cada modo, [tela, blocos, linhas, balão enviado, balão do cliente].
+  var TEMAS = [
+    ['Grafite', '#3f4757', ['#15171d', '#1d2028', '#2b2f3a', '#343c4d', '#22252e'], ['#f4f5f7', '#ffffff', '#dfe2e8', '#3f4757', '#ffffff']],
+    ['Azul', '#2563eb', ['#0f1524', '#172036', '#25314d', '#1e3f8a', '#1b2540'], ['#f1f5fd', '#ffffff', '#d8e1f3', '#1d4fc4', '#ffffff']],
+    ['Esmeralda', '#0f7a55', ['#0f1714', '#17221e', '#24332d', '#0f5a41', '#1b2823'], ['#f1f8f5', '#ffffff', '#d5e6de', '#0f6b4b', '#ffffff']],
+    ['Vinho', '#9b2335', ['#181113', '#231a1d', '#38292d', '#64202d', '#2a1f22'], ['#fbf4f5', '#ffffff', '#ecd9dc', '#8a2031', '#ffffff']],
+    ['Violeta', '#7c3aed', ['#14111f', '#1e1a2e', '#302a47', '#4c2a94', '#252038'], ['#f7f4fd', '#ffffff', '#e1d9f3', '#6a2fd0', '#ffffff']],
+    ['Petróleo', '#0e7490', ['#0d161a', '#152228', '#21343c', '#155166', '#1a2a31'], ['#f0f7f9', '#ffffff', '#d3e4e9', '#0c6079', '#ffffff']]
+  ];
+  // As cores ficam salvas por modo: um ajuste feito no escuro não estraga o claro.
+  function modoEscuro() { return document.documentElement.classList.contains('dark'); }
+  function avancChave() { return modoEscuro() ? AVANC_KEY : AVANC_KEY + 'Claro'; }
+  function temaAplicar(t) {
+    var c = t[modoEscuro() ? 2 : 3];
+    gravarJson(avancChave(), { '--background': c[0], '--card': c[1], '--border': c[2], '--wa-bubble-out': c[3], '--wa-bubble-in': c[4] });
+    aplicarCor(t[1], true);
+    avancMostrar();
+  }
+  var modoPintado = modoEscuro();
+  new MutationObserver(function () {
+    if (modoPintado === modoEscuro()) return;
+    modoPintado = modoEscuro();
+    aplicarCor(corSalva(), false);
+    if (painel) avancMostrar();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+  // Contraste (WCAG) entre a letra e o fundo dela.
+  var PARES = {
+    '--foreground': '--background', '--muted-foreground': '--background', '--wa-bubble-out-foreground': '--wa-bubble-out',
+    '--wa-bubble-in-foreground': '--wa-bubble-in', '--primary-foreground': '--primary', '--accent-foreground': '--accent',
+    '--sidebar-foreground': '--sidebar', '--waly-topo-letra': '--waly-topo'
+  };
+  function luzDe(hex) {
+    var n = [1, 3, 5].map(function (i) {
+      var v = parseInt(hex.substr(i, 2), 16) / 255;
+      return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+    });
+    return .2126 * n[0] + .7152 * n[1] + .0722 * n[2];
+  }
+  function contraste(a, b) {
+    var x = luzDe(a), y = luzDe(b);
+    return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+  }
+  function corAtual(v) {
+    var s = document.createElement('i');
+    s.style.cssText = 'display:none;color:var(' + v + ',var(--background))';
+    document.body.appendChild(s);
+    var c = getComputedStyle(s).color;
+    s.remove();
+    return corHex(c);
+  }
+  function corHex(v) {
+    var x = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    x.fillStyle = v;
+    x.fillRect(0, 0, 1, 1);
+    var d = x.getImageData(0, 0, 1, 1).data;
+    return '#' + [d[0], d[1], d[2]].map(function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+  }
+  // Mostra a cor que está valendo de verdade e avisa quando a letra some no fundo.
+  function avancMostrar() {
+    var o = avancSalvo();
+    ajustesMostrar();
+    painel.querySelector('.wl-modo').textContent = modoEscuro() ? 'modo escuro' : 'modo claro';
+    painel.querySelectorAll('.waly-av-linha').forEach(function (l) {
+      var v = l.getAttribute('data-var'), hex = corAtual(v);
+      l.classList.toggle('mudou', !!o[v]);
+      l.querySelector('.waly-av-input').value = hex;
+      l.querySelector('.waly-av-hex').textContent = o[v] ? 'Alterada por você' : 'Automática';
+      var ruim = PARES[v] && contraste(hex, corAtual(PARES[v])) < 3.5, b = l.querySelector('.wl-corrigir');
+      if (b && !ruim) b.remove();
+      if (ruim && !b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'wl-corrigir';
+        b.textContent = 'Difícil de ler: corrigir';
+        b.onclick = function () {
+          var s = avancSalvo();
+          s[v] = contraste('#ffffff', corAtual(PARES[v])) > contraste('#16181d', corAtual(PARES[v])) ? '#ffffff' : '#16181d';
+          gravarJson(avancChave(), s);
+          aplicarCor(corSalva(), false);
+        };
+        l.querySelector('.waly-av-input').before(b);
+      }
+    });
+  }
+  function avancReorganizar() {
+    var s = painel.querySelector('[data-walysec="avanc"]'), lista = s.querySelector('.waly-av-lista');
+    s.querySelector('.waly-tema-etq').textContent = 'Temas prontos';
+    var nota = s.querySelector('.waly-av-anota');
+    nota.innerHTML = 'Você está ajustando o <b class="wl-modo"></b>. Cada modo guarda as próprias cores.';
+    var g = document.createElement('div');
+    g.className = 'wl-temas';
+    TEMAS.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wl-tema';
+      var i = document.createElement('i');
+      i.style.background = 'linear-gradient(135deg,' + t[1] + ' 50%,' + t[2] + ' 50%)';
+      b.append(i, t[0]);
+      b.onclick = function () { temaAplicar(t); };
+      g.appendChild(b);
+    });
+    // Miniatura da tela: clicar em uma parte abre a cor dela.
+    var P = function (v, estilo, dentro, txt) {
+      return '<div data-cor="' + v + '" style="' + estilo + '">' + (txt || '') + (dentro || '') + '</div>';
+    };
+    var mini = document.createElement('div');
+    mini.className = 'wl-tela';
+    mini.innerHTML =
+      P('--sidebar', 'grid-row:1/3;background:var(--sidebar)') +
+      P('--waly-topo', 'grid-column:2/5;background:var(--waly-topo)', P('--waly-topo-letra', 'display:inline;padding:0;font-size:9px;color:var(--waly-topo-letra)', '', 'Topo')) +
+      P('--waly-lista', 'background:var(--waly-lista)',
+        P('--card', 'background:var(--card)', P('--foreground', 'color:var(--foreground)', '', 'Cliente') + P('--muted-foreground', 'color:var(--muted-foreground);font-size:10px', '', 'há 5 min')) +
+        P('--border', 'height:3px;padding:0;background:var(--border)') +
+        P('--primary', 'background:var(--primary)', P('--primary-foreground', 'color:var(--primary-foreground);display:inline;padding:0', '', 'Botão'))) +
+      P('--waly-conversa', 'background:var(--waly-conversa)',
+        P('--wa-bubble-in', 'background:var(--wa-bubble-in);margin-right:25%', P('--wa-bubble-in-foreground', 'color:var(--wa-bubble-in-foreground);display:inline;padding:0', '', 'Bom dia, tudo bem?')) +
+        P('--wa-bubble-out', 'background:var(--wa-bubble-out);margin-left:25%', P('--wa-bubble-out-foreground', 'color:var(--wa-bubble-out-foreground);display:inline;padding:0', '', 'Tudo! Como posso ajudar?'))) +
+      P('--waly-equipe', 'background:var(--waly-equipe)');
+    mini.setAttribute('data-cor', '--waly-tela');
+    mini.style.background = 'var(--waly-tela)';
+    mini.addEventListener('click', function (ev) {
+      var a = ev.target.closest('[data-cor]');
+      var l = a && s.querySelector('.waly-av-linha[data-var="' + a.getAttribute('data-cor') + '"]');
+      if (!l) return;
+      l.scrollIntoView({ block: 'center' });
+      l.classList.remove('wl-pisca');
+      void l.offsetWidth;
+      l.classList.add('wl-pisca');
+      try { l.querySelector('.waly-av-input').showPicker(); } catch (e) {}
+    });
+    var tit = document.createElement('div');
+    tit.className = 'waly-tema-etq';
+    tit.textContent = 'Clique na parte que quer mudar';
+    lista.before(g, tit, mini);
+    ['click', 'input', 'change'].forEach(function (ev) { s.addEventListener(ev, function () { setTimeout(avancMostrar, 60); }); });
+    painel.querySelector('[data-walyaba="avanc"]').addEventListener('click', avancMostrar);
+    avancMostrar();
+  }
+
+  function timerReorganizar() {
+    var p = painelTimer, q = function (s) { return p.querySelector(s); };
+    q('.waly-rgb-topo').after(q('.waly-timer-status'), q('#waly-timer-last'));
+    q('.waly-timer-desc').textContent = 'Atualizar a lista a cada';
+    q('#waly-timer-agora').textContent = 'Atualizar agora';
+    var l = document.createElement('label');
+    l.className = 'wl-outro';
+    l.innerHTML = 'Outro intervalo (1 a 60 min)<input type="number" min="1" max="60">';
+    l.lastChild.addEventListener('change', function () {
+      var m = Math.round(Number(this.value));
+      if (m >= 1 && m <= 60) iniciarTimer(m);
+      this.value = '';
+      atualizarPainelTimer();
+    });
+    q('.waly-timer-grid').after(l);
+  }
+
+  // ---------- dicas ao passar o mouse ----------
+  // Uma dica só, no estilo do layout, no lugar da caixinha padrão do navegador.
+  var dica = document.createElement('div');
+  dica.id = 'walytech-dica';
+  dica.setAttribute('role', 'tooltip');
+  var dicaTempo = null, dicaDe = null;
+  function dicaEsconder() {
+    clearTimeout(dicaTempo);
+    dicaDe = null;
+    dica.remove();
+  }
+  document.addEventListener('mouseover', function (ev) {
+    var zona = ev.target.closest && ev.target.closest('#root header, aside.bg-sidebar, main [class*="--ticket-w"] .shrink-0.border-b, #walytech-rgb-panel, #walytech-menu-ed');
+    var b = zona && ev.target.closest('button, a, [title], [data-dica]');
+    if (b === dicaDe) return;
+    dicaEsconder();
+    if (!b || !zona.contains(b)) return;
+    if (b.title) { b.setAttribute('data-dica', b.title); b.removeAttribute('title'); }
+    var txt = b.getAttribute('data-dica') || (b.textContent.trim() ? '' : b.getAttribute('aria-label')) || (b.querySelector('.lucide-bell') ? 'Notificações do sistema' : '');
+    if (!txt) return;
+    dicaDe = b;
+    dicaTempo = setTimeout(function () {
+      if (!b.isConnected) return;
+      dica.textContent = txt;
+      document.body.appendChild(dica);
+      var r = b.getBoundingClientRect(), lado = !!b.closest('aside.bg-sidebar');
+      var x = lado ? r.right + 10 : r.left + r.width / 2 - dica.offsetWidth / 2;
+      var y = lado ? r.top + r.height / 2 - dica.offsetHeight / 2 : r.bottom + 8;
+      if (y + dica.offsetHeight > innerHeight - 6) y = r.top - dica.offsetHeight - 8;
+      dica.style.left = Math.max(6, Math.min(x, innerWidth - dica.offsetWidth - 6)) + 'px';
+      dica.style.top = Math.max(6, y) + 'px';
+    }, 350);
+  });
+  document.addEventListener('mousedown', dicaEsconder, true);
+
+  // ---------- janela de novidades (uma vez por versão) ----------
+  var NOVIDADES_KEY = 'walytechNovidades';
+  var NOVIDADES_VERSAO = '3.0.1';
+  // Sem nenhuma configuração salva = primeira instalação.
+  var PRIMEIRA_VEZ = !Object.keys(localStorage).some(function (k) { return k.indexOf('walytech') === 0; });
+  var NOVIDADES = [
+    ['layout', '6 layouts para escolher', 'Cartões, Clássico, Vidro, Compacto, Ilha e o Original, que você já usava.'],
+    ['ajustes', 'Barra lateral do seu jeito', 'Clique nela com o botão direito para arrastar, renomear, criar pastas e links.'],
+    ['gota', 'Cores fáceis de mudar', 'Clique na parte da tela que quer pintar. Cada layout também tem cantos, espaço e brilho ajustáveis.'],
+    ['sino', 'Painéis reorganizados', 'Personalização e relógio mais simples, com tudo separado por assunto.']
+  ];
+  var RECURSOS = [
+    ['lapis', 'Personalizar', 'Lápis no topo: cores, modo, brilho, fundo, fotos e layout.'],
+    ['relogio', 'Atualização automática', 'Relógio no topo: atualiza a lista no intervalo que você escolher.'],
+    ['sino', 'Avisos com som', 'Lápis > Notificações: mensagem nova e fila de atendimento.'],
+    ['teclado', 'Atalhos de teclado', 'Lápis > Atalhos: finalizar, transferir, buscar e outros.'],
+    ['pessoa', 'Fotos da equipe', 'Lápis > Fotos: a sua e a dos colegas.']
+  ];
+  function novidadesAbrir() {
+    if (document.getElementById('walytech-novidades')) return;
+    var lista = function (l) {
+      return '<ul>' + l.map(function (i) { return '<li>' + svgDe(i[0]) + '<div><b>' + i[1] + '</b><span>' + i[2] + '</span></div></li>'; }).join('') + '</ul>';
+    };
+    var d = document.createElement('div');
+    d.id = 'walytech-novidades';
+    d.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Novidades do Better Walytech"><header><div><small>Better Walytech ' + NOVIDADES_VERSAO + '</small><h2>' +
+      (PRIMEIRA_VEZ ? 'Bem-vindo! Veja o que você pode fazer' : 'O que mudou nesta versão') + '</h2></div><button type="button" data-f aria-label="Fechar">' + svgDe('fechar') + '</button></header>' +
+      '<section>' + (PRIMEIRA_VEZ ? '' : lista(NOVIDADES) + '<h3>Tudo o que você pode fazer</h3>') + lista(PRIMEIRA_VEZ ? NOVIDADES.slice(0, 3).concat(RECURSOS) : RECURSOS) + '</section>' +
+      '<footer><button type="button" data-f class="wl-ok">Entendi</button></footer></div>';
+    var fechar = function () {
+      try { localStorage.setItem(NOVIDADES_KEY, NOVIDADES_VERSAO); } catch (e) {}
+      document.removeEventListener('keydown', esc);
+      d.remove();
+    };
+    var esc = function (ev) { if (ev.key === 'Escape') fechar(); };
+    d.addEventListener('click', function (ev) { if (ev.target === d || ev.target.closest('[data-f]')) fechar(); });
+    document.addEventListener('keydown', esc);
+    document.body.appendChild(d);
+    d.querySelector('.wl-ok').focus();
+  }
+  var novidadesChecado = false;
+  function novidadesChecar() {
+    if (novidadesChecado || !getNav()) return;
+    novidadesChecado = true;
+    var visto = null;
+    try { visto = localStorage.getItem(NOVIDADES_KEY); } catch (e) { return; }
+    if (visto !== NOVIDADES_VERSAO) novidadesAbrir();
+  }
+
   function tick() {
     avancReassert();
     atualizarHub();
     loopLink();
+    menuAprender();
+    novidadesChecar();
     loopNaoLidas();
-    loopStatusRodape();
     loopRgb();
     loopFundo();
     loopTimer();
@@ -3210,10 +3970,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     console.log('[walytech] sidebar nav:', nav ? 'sim' : 'nao');
     console.log('[walytech] recolhida:', nav ? estaRecolhida(nav) : '-');
     console.log('[walytech] base:', getBase());
-    ATALHOS.forEach(function (item) {
-      var a = nav ? nav.querySelector('[' + MARCA + '="' + item.caminho + '"]') : null;
-      console.log('[walytech] atalho', item.rotulo, '=>', hrefCompleto(item.caminho), a ? '(ok)' : '(faltando)');
-    });
+    console.log('[walytech] barra configurada:', JSON.stringify(menuCfg()));
   };
 
   window.__walytRgbDebug = function () {
