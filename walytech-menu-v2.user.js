@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Better walytech
 // @namespace    https://walyzappro.walytech.com.br
-// @version      3.0.2
+// @version      3.0.3
 // @description  Melhora funcionalidades no bot.
 // @match        https://walyzappro.walytech.com.br/*
 // @exclude      /^https:\/\/walyzappro\.walytech\.com\.br(:[0-9]{1,5})?\/admin\/.*$/
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.2
-// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.2
+// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.3
+// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.3
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -2156,8 +2156,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     }
   }
 
-  var SK_VERSION = '3.0.2';
-  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.2';
+  var SK_VERSION = '3.0.3';
+  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.3';
 
   function versaoMaior(a, b) {
     var pa = String(a).split('.').map(function (n) { return parseInt(n, 10) || 0; });
@@ -3096,7 +3096,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
   var LAYOUTS = [
     ['original', 'Original', 'O visual da 2.8, com as melhorias'], ['cartoes', 'Cartões', 'Painéis soltos e arredondados'],
     ['classico', 'Clássico', 'Reto e inspirado no original'], ['vidro', 'Vidro', 'Translúcido, com mais cor'],
-    ['compacto', 'Compacto', 'Mais conversas na tela'], ['ilha', 'Ilha', 'Barras flutuantes e tela limpa']
+    ['compacto', 'Compacto', 'Mais conversas na tela'], ['ilha', 'Ilha', 'Barras flutuantes e tela limpa'],
+    ['meu', 'Do seu jeito', 'Monte o seu: posições, formas, botões e tamanhos']
   ];
   function layoutAtual() {
     var v = null;
@@ -3109,6 +3110,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     document.documentElement.classList.toggle('waly-novo', layoutLigado());
     document.documentElement.setAttribute('data-waly-layout', layoutAtual());
     ajustesAplicar();
+    meuAplicar();
   }
 
   // Ajustes finos, guardados por layout: [chave, nome, mínimo, máximo, unidade, passo].
@@ -3124,13 +3126,14 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
   function ajusteValor(a) {
     var o = (lerJson(AJUSTES_KEY, {})[layoutAtual()] || {})[a[0]];
     if (typeof o === 'number') return Math.max(a[2], Math.min(a[3], o));
+    if (a.length > 6) return a[6];
     if (a[0] === 'tinta') return 14;
     if (a[0] === 'luz') return 1;
     return (AJUSTES_PADRAO[layoutAtual()] || AJUSTES_PADRAO.cartoes)[['cantos', 'espaco', 'solidez'].indexOf(a[0])];
   }
   function ajustesAplicar() {
     var o = lerJson(AJUSTES_KEY, {})[layoutAtual()] || {}, st = document.documentElement.style;
-    AJUSTES.concat([TINTA]).forEach(function (a) {
+    AJUSTES.concat([TINTA], MEU_AJUSTES).forEach(function (a) {
       if (typeof o[a[0]] === 'number') st.setProperty('--waly-' + a[0], ajusteValor(a) + a[4]);
       else st.removeProperty('--waly-' + a[0]);
     });
@@ -3486,6 +3489,221 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     var e = document.getElementById('walytech-menu-ed');
     if (e) e.remove();
   });
+  // ---------- layout "Do seu jeito": cada peça escolhida pelo usuário ----------
+  // PECAS: [chave, nome, [[valor, rótulo]...]]; o primeiro valor é o padrão. Viram atributos data-wp-* no <html>.
+  var MEU_KEY = 'walytechMeuLayout';
+  var PECAS = [
+    ['lateral', 'Barra lateral', [['toda', 'Altura toda'], ['flutua', 'Flutuante']]],
+    ['topo', 'Barra do topo', [['painel', 'Painel'], ['solto', 'Transparente']]],
+    ['equipe', 'Coluna da equipe', [['toda', 'Altura toda'], ['flutua', 'Flutuante'], ['oculta', 'Esconder']]],
+    ['lista', 'Lista de atendimentos', [['esq', 'À esquerda'], ['dir', 'À direita']]],
+    ['juntas', 'Lista e conversa', [['nao', 'Separadas'], ['sim', 'Coladas']]],
+    ['botoes', 'Botões e campos', [['padrao', 'Padrão'], ['reto', 'Retos'], ['pilula', 'Pílula']]],
+    ['ativo', 'Item ativo da barra', [['fundo', 'Fundo'], ['faixa', 'Com faixa']]],
+    ['efeito', 'Painéis', [['solido', 'Sólidos'], ['vidro', 'Vidro']]],
+    ['sombra', 'Sombra', [['suave', 'Suave'], ['sem', 'Sem'], ['forte', 'Forte']]]
+  ];
+  var MEU_AJUSTES = [
+    ['alttopo', 'Altura do topo', 40, 76, 'px', 1, 54], ['zoom', 'Tamanho da lista', 80, 120, '%', 1, 100],
+    ['largura', 'Largura da lista', 260, 600, 'px', 5, 380]
+  ];
+  // Pontos de partida: [peças, ajustes] que reproduzem os layouts prontos.
+  var MEU_BASES = {
+    cartoes: [{}, {}],
+    classico: [{ botoes: 'reto', ativo: 'faixa', sombra: 'sem' }, { cantos: 0, espaco: 0, alttopo: 56 }],
+    vidro: [{ efeito: 'vidro' }, { solidez: 56, luz: 2.5 }],
+    compacto: [{}, { cantos: 10, espaco: 5, alttopo: 46, zoom: 88 }],
+    ilha: [{ lateral: 'flutua', equipe: 'flutua', topo: 'solto', juntas: 'sim' }, { cantos: 26, espaco: 12 }]
+  };
+  var MEU_GRUPOS = [['topo', 'Botões do topo'], ['conversa', 'Botões do atendimento']];
+  var MEU_CSS = [
+    'html.waly-novo[data-waly-layout=meu]{--wn-topo:var(--waly-alttopo,54px)}',
+    'html.waly-novo[data-waly-layout=meu] main [class*="--ticket-w"]>div{zoom:var(--waly-zoom,100%)}',
+    '@media(min-width:768px){html.waly-novo[data-waly-layout=meu][style*="--waly-largura:"] main [class*="--ticket-w"]{width:var(--waly-largura)!important}}',
+    'html:is([data-wp-lista=dir],[data-waly-layout=meu][style*="--waly-largura:"]) main [class*="--ticket-w"] [class*="col-resize"]{display:none!important}',
+    'html.waly-novo[data-wp-lateral=flutua] #root>div.h-dvh>aside.bg-sidebar{height:auto!important;max-height:calc(100dvh - 2*var(--wn-gap));align-self:center}',
+    'html.waly-novo.waly-novo.waly-novo.waly-novo.waly-novo[data-wp-topo=solto]:not([style*="--waly-topo:"]) #root>div.h-dvh>div.pr-16>header{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--foreground)!important}',
+    'html.waly-novo[data-wp-equipe=flutua] #root>aside.w-16{top:9vh!important;height:82vh!important}',
+    'html.waly-novo[data-wp-equipe=oculta] #root>aside.w-16{display:none!important}',
+    'html.waly-novo[data-wp-equipe=oculta] #root>div.h-dvh>div.pr-16{padding-right:var(--wn-gap)!important}',
+    'html.waly-novo[data-wp-lista=dir] main>div.relative.flex:has(>[class*="--ticket-w"]){flex-direction:row-reverse}',
+    'html.waly-novo[data-wp-juntas=sim] main>div.relative.flex:has(>[class*="--ticket-w"]){gap:0}',
+    'html.waly-novo[data-wp-juntas=sim]:not([data-wp-lista=dir]) main [class*="--ticket-w"],html.waly-novo[data-wp-juntas=sim][data-wp-lista=dir] main [class*="--ticket-w"]~div.flex-1{border-radius:var(--wn-r) 0 0 var(--wn-r)!important}',
+    'html.waly-novo[data-wp-juntas=sim]:not([data-wp-lista=dir]) main [class*="--ticket-w"]~div.flex-1,html.waly-novo[data-wp-juntas=sim][data-wp-lista=dir] main [class*="--ticket-w"]{border-radius:0 var(--wn-r) var(--wn-r) 0!important;border-left:0!important}',
+    'html.waly-novo[data-wp-botoes=reto] :is(aside.bg-sidebar nav :is(a,button),main button,main input,main textarea){border-radius:6px!important}',
+    'html.waly-novo[data-wp-botoes=pilula] :is(aside.bg-sidebar nav :is(a,button),main button:not([class*="w-full"]),main input){border-radius:999px!important}',
+    'html.waly-novo[data-wp-ativo=faixa] [data-walytech-navwrap] .bg-sidebar-accent{box-shadow:inset 3px 0 0 var(--wn-ac)}',
+    'html.waly-novo[data-wp-efeito=vidro]{--wn-v:var(--waly-solidez,56%);--wn-line:rgb(255 255 255/.13)}',
+    'html.waly-novo[data-wp-efeito=vidro]:not(.dark){--wn-line:rgb(255 255 255/.8)}',
+    'html.waly-novo[data-wp-efeito=vidro] :is(#root>div.h-dvh>aside.bg-sidebar,#root>div.h-dvh>div.pr-16>header,main [class*="--ticket-w"],main [class*="--ticket-w"]~div.flex-1,#root>aside.w-16,.bg-flyout){backdrop-filter:blur(22px) saturate(1.3)}',
+    'html.waly-novo[data-wp-sombra=sem]{--wn-sombra:none}',
+    'html.waly-novo[data-wp-sombra=forte]{--wn-sombra:0 22px 50px -10px rgb(0 0 0/.7)}',
+    'html:not([data-waly-layout=meu]) #walytech-rgb-panel .wl-card:has(.wl-monte){display:none!important}',
+    '#walytech-rgb-panel .wl-op[data-wl=meu]{grid-column:1/-1}',
+    '[data-wl=meu] .wl-mini{grid-template:9px 1fr/9px 1fr 60px!important}',
+    '#walytech-rgb-panel .wl-monte>b{display:block;margin:12px 0 6px;font-weight:600}',
+    '#walytech-rgb-panel .wl-p{display:flex;flex-wrap:wrap;gap:6px}',
+    '#walytech-rgb-panel .wl-p button,#walytech-rgb-panel .wl-ord button{padding:6px 10px;border:1px solid var(--wl);border-radius:9px;background:none;color:inherit;font-size:12px;cursor:pointer}',
+    '#walytech-rgb-panel .wl-p button:hover,#walytech-rgb-panel .wl-ord button:hover{background:var(--wl)}',
+    '#walytech-rgb-panel .wl-p button.waly-sel{border-color:currentColor}',
+    '#walytech-rgb-panel .wl-ord{display:flex;align-items:center;gap:5px;margin-bottom:5px}',
+    '#walytech-rgb-panel .wl-ord span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#walytech-rgb-panel .wl-ord.fora span{opacity:.4;text-decoration:line-through}',
+    '#walytech-rgb-panel .wl-ord button{padding:5px}',
+    '#walytech-rgb-panel .wl-ord svg{width:14px;height:14px;display:block}',
+    '#walytech-rgb-panel .wl-monte .wl-aj{margin-top:12px}'
+  ].join('\n');
+  estiloNovo.textContent += '\n' + MEU_CSS;
+  var estiloOrdem = document.createElement('style');
+  document.head.appendChild(estiloOrdem);
+
+  // Aceita só valores conhecidos (pode vir de arquivo importado).
+  function meuLimpar(o) {
+    o = o && typeof o === 'object' ? o : {};
+    var r = { p: {}, ordem: {}, fora: {} };
+    PECAS.forEach(function (p) {
+      var v = (o.p || {})[p[0]];
+      r.p[p[0]] = p[2].some(function (x) { return x[0] === v; }) ? v : p[2][0][0];
+    });
+    MEU_GRUPOS.forEach(function (g) {
+      ['ordem', 'fora'].forEach(function (c) {
+        var l = (o[c] || {})[g[0]];
+        r[c][g[0]] = Array.isArray(l) ? l.filter(function (k) { return /^[\w-]+$/.test(k); }) : [];
+      });
+    });
+    return r;
+  }
+  function meuLer() { return meuLimpar(lerJson(MEU_KEY, {})); }
+  function meuSalvar(o) { gravarJson(MEU_KEY, o); meuAplicar(); }
+  function meuSeletor(k) {
+    if (k === 'rgb' || k === 'timer') return '[data-walytech-' + k + ']';
+    var s = k === 'img' ? 'img' : '.lucide-' + k;
+    return ':is(' + s + ',:has(' + s + '))';
+  }
+  function meuAplicar() {
+    var o = meuLer(), raiz = document.documentElement, meu = layoutAtual() === 'meu', css = '';
+    PECAS.forEach(function (p) {
+      if (meu) raiz.setAttribute('data-wp-' + p[0], o.p[p[0]]);
+      else raiz.removeAttribute('data-wp-' + p[0]);
+    });
+    if (meu) MEU_GRUPOS.forEach(function (g) {
+      var base = '[data-wp-g="' + g[0] + '"]>';
+      if (o.ordem[g[0]].length) css += base + '*{order:50}';
+      o.ordem[g[0]].forEach(function (k, i) { css += base + meuSeletor(k) + '{order:' + (i + 1) + '}'; });
+      o.fora[g[0]].forEach(function (k) { if (k !== 'rgb' && k !== 'img') css += base + meuSeletor(k) + '{display:none!important}'; });
+    });
+    estiloOrdem.textContent = css;
+  }
+  // Marca os grupos de botões na tela; o CSS acima ordena sem mexer na árvore do app.
+  function meuMarcar() {
+    var l = document.querySelector('#root header [data-walytech-rgb]'), h = getHeader(), c = h && h.lastElementChild;
+    while (c && c.children.length === 1 && c.tagName !== 'BUTTON') c = c.firstElementChild;
+    [[l && l.parentNode, 'topo'], [c && c.children.length > 1 && c.tagName !== 'BUTTON' ? c : null, 'conversa']].forEach(function (x) {
+      if (x[0] && x[0].getAttribute('data-wp-g') !== x[1]) x[0].setAttribute('data-wp-g', x[1]);
+    });
+  }
+  function meuItens(g, o) {
+    var pai = document.querySelector('[data-wp-g="' + g + '"]'), vistos = {}, l = [];
+    if (!pai) return l;
+    Array.from(pai.children).forEach(function (el) {
+      var s = el.matches('svg') ? el : el.querySelector('svg[class*="lucide-"]');
+      var m = s && (s.getAttribute('class') || '').match(/lucide-([\w-]+)/);
+      var k = el.hasAttribute('data-walytech-rgb') ? 'rgb' : el.hasAttribute('data-walytech-timer') ? 'timer' : el.querySelector('img') ? 'img' : m && m[1];
+      if (!k || vistos[k] || (!el.offsetWidth && o.fora[g].indexOf(k) < 0)) return;
+      vistos[k] = 1;
+      var b = el.matches('button,a') ? el : el.querySelector('button,a') || el;
+      l.push({ k: k, n: k === 'img' ? 'Sua conta' : k === 'bell' ? 'Notificações' : b.getAttribute('data-dica') || b.title || b.getAttribute('aria-label') || b.textContent.trim() || k });
+    });
+    var pos = function (x) { var i = o.ordem[g].indexOf(x.k); return i < 0 ? 50 : i; };
+    return l.sort(function (a, b) { return pos(a) - pos(b); });
+  }
+  function meuDesenhar() {
+    var d = painel && painel.querySelector('.wl-monte');
+    if (!d || layoutAtual() !== 'meu') return;
+    meuMarcar();
+    var o = meuLer();
+    var B = function (pai, txt, fn, dica) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.append(ICONES[txt] ? icone(txt) : txt);
+      if (dica) b.title = dica;
+      b.onclick = fn;
+      pai.append(b);
+      return b;
+    };
+    var bloco = function (nome) {
+      var t = document.createElement('b'), p = document.createElement('div');
+      t.textContent = nome;
+      p.className = 'wl-p';
+      d.append(t, p);
+      return p;
+    };
+    var ajustes = function (v) { var t = lerJson(AJUSTES_KEY, {}); t.meu = v; gravarJson(AJUSTES_KEY, t); };
+    var refazer = function () { layoutAplicar(); meuDesenhar(); ajustesMostrar(); };
+    d.replaceChildren();
+    var p = bloco('Começar a partir de');
+    LAYOUTS.forEach(function (l) {
+      var m = MEU_BASES[l[0]];
+      if (m) B(p, l[1], function () { o.p = m[0]; gravarJson(MEU_KEY, o); ajustes(m[1]); refazer(); });
+    });
+    PECAS.forEach(function (x) {
+      var q = bloco(x[1]);
+      x[2].forEach(function (v) {
+        B(q, v[1], function () { o.p[x[0]] = v[0]; meuSalvar(o); meuDesenhar(); }).classList.toggle('waly-sel', o.p[x[0]] === v[0]);
+      });
+    });
+    MEU_AJUSTES.forEach(function (a) { d.append(ajusteControle(a)); });
+    MEU_GRUPOS.forEach(function (g) {
+      var q = bloco(g[1]), itens = meuItens(g[0], o), ks = itens.map(function (i) { return i.k; });
+      if (!itens.length) { q.textContent = 'Abra um atendimento e volte aqui para ordenar.'; return; }
+      q.className = '';
+      itens.forEach(function (it, i) {
+        var r = document.createElement('div'), n = document.createElement('span'), fora = o.fora[g[0]].indexOf(it.k);
+        r.className = 'wl-ord' + (fora >= 0 ? ' fora' : '');
+        n.textContent = it.n;
+        r.append(n);
+        var mover = function (para) {
+          return function () {
+            if (para < 0 || para >= ks.length) return;
+            ks.splice(para, 0, ks.splice(i, 1)[0]);
+            // Guarda também os que não estão na tela agora.
+            o.ordem[g[0]] = ks.concat(o.ordem[g[0]].filter(function (k) { return ks.indexOf(k) < 0; }));
+            meuSalvar(o);
+            meuDesenhar();
+          };
+        };
+        B(r, 'subir', mover(i - 1), 'Antes');
+        B(r, 'descer', mover(i + 1), 'Depois');
+        if (it.k !== 'rgb' && it.k !== 'img') B(r, fora >= 0 ? 'mais' : 'fechar', function () {
+          if (fora >= 0) o.fora[g[0]].splice(fora, 1); else o.fora[g[0]].push(it.k);
+          meuSalvar(o);
+          meuDesenhar();
+        }, fora >= 0 ? 'Mostrar' : 'Esconder');
+        q.append(r);
+      });
+    });
+    var f = bloco('Levar para outro PC'), arq = document.createElement('input');
+    B(f, 'Exportar layout', function () {
+      var u = URL.createObjectURL(new Blob([JSON.stringify({ meu: meuLer(), ajustes: lerJson(AJUSTES_KEY, {}).meu || {}, barra: menuCfg() }, null, 2)], { type: 'application/json' }));
+      Object.assign(document.createElement('a'), { href: u, download: 'walytech-layout.json' }).click();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+    });
+    arq.type = 'file';
+    arq.accept = '.json';
+    arq.onchange = function () {
+      arq.files[0].text().then(function (t) {
+        var j = JSON.parse(t), aj = {}, itens = j.barra && menuLimpar(j.barra.itens);
+        if (!j.meu) throw 0;
+        AJUSTES.concat([TINTA], MEU_AJUSTES).forEach(function (a) { if (j.ajustes && typeof j.ajustes[a[0]] === 'number') aj[a[0]] = j.ajustes[a[0]]; });
+        gravarJson(MEU_KEY, meuLimpar(j.meu));
+        ajustes(aj);
+        if (itens) menuSalvar({ itens: itens, fora: Array.isArray(j.barra.fora) ? j.barra.fora.map(String) : [] });
+        refazer();
+      }).catch(function () { mostrarToast('Arquivo de layout inválido.', true); });
+    };
+    B(f, 'Importar layout', function () { arq.click(); });
+  }
+
   layoutAplicar();
 
   // ---------- painéis do lápis e do relógio ----------
@@ -3509,6 +3727,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     lay.querySelector('.wl-menu').after(logo, logo.nextElementSibling || '');
     var marcar = function () {
       lay.querySelectorAll('.wl-op').forEach(function (b) { b.classList.toggle('waly-sel', b.getAttribute('data-wl') === layoutAtual()); });
+      meuDesenhar();
     };
     lay.addEventListener('click', function (ev) {
       var b = ev.target.closest('.wl-op');
@@ -3551,7 +3770,9 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       var t = lerJson(AJUSTES_KEY, {});
       delete t[layoutAtual()];
       gravarJson(AJUSTES_KEY, t);
-      ajustesAplicar();
+      if (layoutAtual() === 'meu') gravarJson(MEU_KEY, {});
+      layoutAplicar();
+      meuDesenhar();
       ajustesMostrar();
     };
     AJUSTES.forEach(function (a) { aj.appendChild(ajusteControle(a)); });
@@ -3560,6 +3781,13 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     tAj.className = 'waly-tema-etq';
     tAj.textContent = 'Ajustes deste layout';
     lay.querySelector('.wl-grade').after(tAj, aj);
+    var tMeu = document.createElement('div'), monte = document.createElement('div');
+    tMeu.className = 'waly-tema-etq';
+    tMeu.textContent = 'Monte o seu layout';
+    monte.className = 'wl-monte';
+    tAj.before(tMeu, monte);
+    abaLay.addEventListener('click', meuDesenhar);
+    meuDesenhar();
     avancReorganizar();
     sec('ata').querySelector('.waly-teclas-desc').textContent = 'Clique na tecla e pressione a nova combinação. Esc cancela.';
     painel.querySelectorAll('.waly-aba-section').forEach(function (s) {
@@ -3779,11 +4007,12 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
 
   // ---------- janela de novidades (uma vez por versão) ----------
   var NOVIDADES_KEY = 'walytechNovidades';
-  var NOVIDADES_VERSAO = '3.0.1';
+  var NOVIDADES_VERSAO = '3.0.3';
   // Sem nenhuma configuração salva = primeira instalação.
   var PRIMEIRA_VEZ = !Object.keys(localStorage).some(function (k) { return k.indexOf('walytech') === 0; });
   var NOVIDADES = [
-    ['layout', '6 layouts para escolher', 'Cartões, Clássico, Vidro, Compacto, Ilha e o Original, que você já usava.'],
+    ['lapis', 'Monte o seu layout', 'Lápis > Layout > Do seu jeito: misture partes dos temas, mude posições, ordene ou esconda botões.'],
+    ['layout', '6 layouts prontos', 'Cartões, Clássico, Vidro, Compacto, Ilha e o Original, que você já usava.'],
     ['ajustes', 'Barra lateral do seu jeito', 'Clique nela com o botão direito para arrastar, renomear, criar pastas e links.'],
     ['gota', 'Cores fáceis de mudar', 'Clique na parte da tela que quer pintar. Cada layout também tem cantos, espaço e brilho ajustáveis.'],
     ['sino', 'Painéis reorganizados', 'Personalização e relógio mais simples, com tudo separado por assunto.']
@@ -3804,7 +4033,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     d.id = 'walytech-novidades';
     d.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Novidades do Better Walytech"><header><div><small>Better Walytech ' + NOVIDADES_VERSAO + '</small><h2>' +
       (PRIMEIRA_VEZ ? 'Bem-vindo! Veja o que você pode fazer' : 'O que mudou nesta versão') + '</h2></div><button type="button" data-f aria-label="Fechar">' + svgDe('fechar') + '</button></header>' +
-      '<section>' + (PRIMEIRA_VEZ ? '' : lista(NOVIDADES) + '<h3>Tudo o que você pode fazer</h3>') + lista(PRIMEIRA_VEZ ? NOVIDADES.slice(0, 3).concat(RECURSOS) : RECURSOS) + '</section>' +
+      '<section>' + (PRIMEIRA_VEZ ? '' : lista(NOVIDADES) + '<h3>Tudo o que você pode fazer</h3>') + lista(PRIMEIRA_VEZ ? NOVIDADES.slice(0, 4).concat(RECURSOS) : RECURSOS) + '</section>' +
       '<footer><button type="button" data-f class="wl-ok">Entendi</button></footer></div>';
     var fechar = function () {
       try { localStorage.setItem(NOVIDADES_KEY, NOVIDADES_VERSAO); } catch (e) {}
@@ -3831,6 +4060,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     atualizarHub();
     loopLink();
     menuAprender();
+    meuMarcar();
     novidadesChecar();
     loopNaoLidas();
     loopRgb();
