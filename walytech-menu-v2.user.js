@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Better walytech
 // @namespace    https://walyzappro.walytech.com.br
-// @version      3.0.1
+// @version      3.0.2
 // @description  Melhora funcionalidades no bot.
 // @match        https://walyzappro.walytech.com.br/*
 // @exclude      /^https:\/\/walyzappro\.walytech\.com\.br(:[0-9]{1,5})?\/admin\/.*$/
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.1
-// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.1
+// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.2
+// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.2
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -2156,8 +2156,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     }
   }
 
-  var SK_VERSION = '3.0.1';
-  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.1';
+  var SK_VERSION = '3.0.2';
+  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.2';
 
   function versaoMaior(a, b) {
     var pa = String(a).split('.').map(function (n) { return parseInt(n, 10) || 0; });
@@ -3743,15 +3743,25 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     dicaDe = null;
     dica.remove();
   }
-  document.addEventListener('mouseover', function (ev) {
+  // Botão com dica nossa sob o mouse: { b, txt } ou null.
+  function dicaAlvo(ev) {
     var zona = ev.target.closest && ev.target.closest('#root header, aside.bg-sidebar, main [class*="--ticket-w"] .shrink-0.border-b, #walytech-rgb-panel, #walytech-menu-ed');
     var b = zona && ev.target.closest('button, a, [title], [data-dica]');
+    if (!b || !zona.contains(b)) return null;
+    var txt = b.title || b.getAttribute('data-dica') || (b.textContent.trim() ? '' : b.getAttribute('aria-label')) || (b.querySelector('.lucide-bell') ? 'Notificações do sistema' : '');
+    return txt ? { b: b, txt: txt } : null;
+  }
+  // O balão do app abre no pointermove: segura o evento onde a nossa dica já aparece, para não sair em dobro.
+  document.addEventListener('pointermove', function (ev) {
+    if (ev.pointerType === 'mouse' && !ev.buttons && dicaAlvo(ev)) ev.stopPropagation();
+  }, true);
+  document.addEventListener('mouseover', function (ev) {
+    var alvo = dicaAlvo(ev), b = alvo && alvo.b;
     if (b === dicaDe) return;
     dicaEsconder();
-    if (!b || !zona.contains(b)) return;
+    if (!b) return;
+    var txt = alvo.txt;
     if (b.title) { b.setAttribute('data-dica', b.title); b.removeAttribute('title'); }
-    var txt = b.getAttribute('data-dica') || (b.textContent.trim() ? '' : b.getAttribute('aria-label')) || (b.querySelector('.lucide-bell') ? 'Notificações do sistema' : '');
-    if (!txt) return;
     dicaDe = b;
     dicaTempo = setTimeout(function () {
       if (!b.isConnected) return;
