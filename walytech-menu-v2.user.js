@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Better walytech
 // @namespace    https://walyzappro.walytech.com.br
-// @version      3.0.4
+// @version      3.0.5
 // @description  Melhora funcionalidades no bot.
 // @match        https://walyzappro.walytech.com.br/*
 // @exclude      /^https:\/\/walyzappro\.walytech\.com\.br(:[0-9]{1,5})?\/admin\/.*$/
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.4
-// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.4
+// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.5
+// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.5
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -2182,8 +2182,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     }
   }
 
-  var SK_VERSION = '3.0.4';
-  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.4';
+  var SK_VERSION = '3.0.5';
+  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.5';
 
   function versaoMaior(a, b) {
     var pa = String(a).split('.').map(function (n) { return parseInt(n, 10) || 0; });
@@ -4082,6 +4082,59 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     }, 350);
   });
   document.addEventListener('mousedown', dicaEsconder, true);
+
+  // ---------- colar arquivo no chat (Ctrl+V) ----------
+  // O app so cola imagem e so com o cursor no campo de mensagem. Aqui qualquer arquivo copiado
+  // entra no mesmo campo de anexo do botao de clipe: fica na previa, nada e enviado sozinho.
+  var ultimoClique = null;
+  document.addEventListener('pointerdown', function (ev) { ultimoClique = ev.target; }, true);
+
+  function anexoDoChat(no) {
+    function campos(raiz) {
+      return Array.prototype.filter.call(raiz.querySelectorAll('input[type="file"][multiple]'), function (inp) {
+        var txt = inp.parentElement.querySelector('textarea');
+        return txt && !txt.disabled && !inp.disabled && txt.getClientRects().length > 0;
+      });
+    }
+    // Sobe a partir de onde a pessoa esta; com dois chats igualmente perto nao escolhe nenhum,
+    // para o arquivo nao parar na conversa errada. Janela aberta nao deixa colar no chat de tras.
+    for (; no && no.querySelectorAll; no = no.parentElement) {
+      var achados = campos(no);
+      if (achados.length) return achados.length === 1 ? achados[0] : null;
+      if (no.matches('[role="dialog"], [role="alertdialog"]')) return null;
+    }
+    return null;
+  }
+
+  document.addEventListener('paste', function (ev) {
+    var cd = ev.clipboardData;
+    if (!cd || !cd.items || (ev.target && ev.target.isContentEditable)) return;
+    var arquivos = [];
+    Array.prototype.forEach.call(cd.items, function (it) {
+      if (it.kind !== 'file') return;
+      var entrada = it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
+      var arq = entrada && entrada.isDirectory ? null : it.getAsFile();
+      if (arq) arquivos.push(arq);
+    });
+    if (!arquivos.length) return;
+    // Texto do Excel/Word vem com uma foto junto: deixa o comportamento normal do app.
+    var soImagem = arquivos.every(function (a) { return a.type.indexOf('image/') === 0; });
+    if (soImagem && cd.getData('text/plain')) return;
+    var no = ev.target;
+    if (!no || no === document.body || no === document.documentElement) {
+      no = ultimoClique && ultimoClique.isConnected ? ultimoClique : document.body;
+    }
+    var inp = anexoDoChat(no);
+    if (!inp) return;
+    var dt = new DataTransfer();
+    arquivos.forEach(function (a) { dt.items.add(a); });
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    var txt = inp.parentElement.querySelector('textarea');
+    inp.files = dt.files;
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+    txt.focus();
+  }, true);
 
   // ---------- janela de novidades (uma vez por versão) ----------
   var NOVIDADES_KEY = 'walytechNovidades';
