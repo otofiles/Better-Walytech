@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Better walytech
 // @namespace    https://walyzappro.walytech.com.br
-// @version      3.0.5
+// @version      3.0.6
 // @description  Melhora funcionalidades no bot.
 // @match        https://walyzappro.walytech.com.br/*
 // @exclude      /^https:\/\/walyzappro\.walytech\.com\.br(:[0-9]{1,5})?\/admin\/.*$/
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.5
-// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.5
+// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.6
+// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.6
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -1646,6 +1646,10 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       '<button type="button" class="waly-rgb-reset waly-bg-remover" id="waly-hub-foto-srv-off">Desligar</button>' +
       '</div>' +
       '<div class="waly-av-anota" id="waly-hub-foto-srv-st"></div>' +
+      '<div class="waly-tema-etq">Aviso de próximo da fila</div>' +
+      '<div class="waly-av-anota">Fecha este painel e mostra o ícone e o balão no lugar real, na tela de atendimentos. Clique em qualquer lugar para fechar.</div>' +
+      '<button type="button" class="waly-rgb-reset" id="waly-aviso-fila-teste">Testar com um setor</button>' +
+      '<button type="button" class="waly-rgb-reset" id="waly-aviso-fila-teste2">Testar com dois setores</button>' +
       '</section>' +
       notifMarkup;
     document.body.appendChild(painel);
@@ -1749,6 +1753,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       });
     });
     notifReflect();
+    nq('#waly-aviso-fila-teste').addEventListener('click', function () { avisoFilaTestar(['1 - Suporte a Sistemas']); });
+    nq('#waly-aviso-fila-teste2').addEventListener('click', function () { avisoFilaTestar(['1 - Suporte a Sistemas', '2 - Financeiro']); });
     var bolasEls = painel.querySelectorAll('.waly-rgb-bola');
     for (var i = 0; i < bolasEls.length; i++) {
       bolasEls[i].addEventListener('click', function () {
@@ -2182,8 +2188,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     }
   }
 
-  var SK_VERSION = '3.0.5';
-  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.5';
+  var SK_VERSION = '3.0.6';
+  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.6';
 
   function versaoMaior(a, b) {
     var pa = String(a).split('.').map(function (n) { return parseInt(n, 10) || 0; });
@@ -4185,7 +4191,79 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     if (visto !== NOVIDADES_VERSAO) novidadesAbrir();
   }
 
+  var AVISO_FILA_TEXTO = 'VOCÊ É O PRÓXIMO!!!';
+  var AVISO_FILA_VARIOS = 'CE TA LASCADO!!!';
+  function avisoFilaTexto(lista) {
+    var nomes = {};
+    if (lista) lista.querySelectorAll('p.text-sm.font-medium').forEach(function (p) { nomes[norm(p.textContent)] = 1; });
+    return Object.keys(nomes).length > 1 ? AVISO_FILA_VARIOS : AVISO_FILA_TEXTO;
+  }
+  function avisoFilaAjustar() {
+    var dicas = document.querySelectorAll('div.border-b > p.font-semibold + p.text-muted-foreground');
+    for (var i = 0; i < dicas.length; i++) {
+      var dica = dicas[i];
+      if (norm(dica.textContent).indexOf('o proximo atendimento distribuido automaticamente') !== 0) continue;
+      var titulo = dica.previousElementSibling;
+      var texto = avisoFilaTexto(dica.parentNode.nextElementSibling);
+      if (titulo.textContent !== texto) titulo.textContent = texto;
+      if (dica.style.display !== 'none') dica.style.display = 'none';
+    }
+  }
+
+  var AVISO_FILA_ICONE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-primary" aria-hidden="true"><circle cx="10" cy="8" r="5"></circle><path d="M2 21a8 8 0 0 1 10.434-7.62"></path><circle cx="18" cy="18" r="4"></circle><path d="M18 16.5V18l.8.8"></path></svg>';
+  var avisoFilaFechar = null;
+
+  function avisoFilaAncora() {
+    var linhas = document.querySelectorAll('div.flex.items-center > div.overflow-x-auto.flex-1');
+    for (var i = 0; i < linhas.length; i++) {
+      if (linhas[i].querySelector('button.rounded-full.h-7') && linhas[i].getBoundingClientRect().width) return linhas[i].parentNode;
+    }
+    return null;
+  }
+
+  function avisoFilaTestar(setores) {
+    if (avisoFilaFechar) avisoFilaFechar();
+    var linha = avisoFilaAncora();
+    if (!linha) { mostrarToast('Abra a tela de atendimentos para testar o aviso.', true); return; }
+    fecharPainel();
+    var provisorio = null;
+    var alvo = linha.lastElementChild.classList.contains('overflow-x-auto') ? null : linha.lastElementChild.querySelector('button');
+    if (!alvo) {
+      provisorio = document.createElement('div');
+      provisorio.id = 'walytech-aviso-fila-icone';
+      provisorio.className = 'flex shrink-0 items-center self-stretch pb-0.5';
+      provisorio.innerHTML = '<button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border text-xs font-medium px-2 border-primary/40 bg-primary/12 text-primary shadow-soft">' + AVISO_FILA_ICONE + '</button>';
+      linha.appendChild(provisorio);
+      alvo = provisorio.firstChild;
+    }
+    var d = document.createElement('div');
+    d.id = 'walytech-aviso-fila-teste';
+    d.className = 'w-72 rounded-lg border border-border bg-popover text-popover-foreground shadow-md';
+    d.innerHTML = '<div class="border-b border-border px-3 py-2">' +
+      '<p class="text-xs font-semibold text-foreground">Você é o próximo da fila</p>' +
+      '<p class="mt-0.5 text-[11px] text-muted-foreground">O próximo atendimento distribuído automaticamente nestes departamentos será direcionado a você.</p></div>' +
+      '<div class="p-0.5">' + setores.map(function (nome) {
+        return '<div class="flex items-center gap-2.5 rounded-lg px-2 py-1.5">' + AVISO_FILA_ICONE +
+          '<p class="truncate text-sm font-medium text-foreground">' + nome + '</p></div>';
+      }).join('') + '</div>';
+    d.style.cssText = 'position:fixed;z-index:2147483500;width:288px';
+    document.body.appendChild(d);
+    avisoFilaAjustar();
+    var r = alvo.getBoundingClientRect();
+    d.style.left = Math.max(8, Math.min(r.right - d.offsetWidth, window.innerWidth - d.offsetWidth - 8)) + 'px';
+    d.style.top = (r.bottom + 4) + 'px';
+    var fora = function (ev) { if (!d.contains(ev.target)) avisoFilaFechar(); };
+    avisoFilaFechar = function () {
+      document.removeEventListener('click', fora, true);
+      d.remove();
+      if (provisorio) provisorio.remove();
+      avisoFilaFechar = null;
+    };
+    setTimeout(function () { if (d.isConnected) document.addEventListener('click', fora, true); }, 0);
+  }
+
   function tick() {
+    avisoFilaAjustar();
     avancReassert();
     atualizarHub();
     loopLink();
@@ -4218,6 +4296,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     }, 250);
   }
   new MutationObserver(function (muts) {
+    avisoFilaAjustar();
     for (var m = 0; m < muts.length; m++) {
       var alvo = muts[m].target;
       if (alvo && alvo.nodeType === 1 && ehNossoDOM(alvo)) continue;
