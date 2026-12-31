@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Better walytech
 // @namespace    https://walyzappro.walytech.com.br
-// @version      3.0.7
+// @version      3.0.8
 // @description  Melhora funcionalidades no bot.
 // @match        https://walyzappro.walytech.com.br/*
 // @exclude      /^https:\/\/walyzappro\.walytech\.com\.br(:[0-9]{1,5})?\/admin\/.*$/
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.7
-// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.7
+// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.8
+// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.8
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -2197,8 +2197,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     }
   }
 
-  var SK_VERSION = '3.0.7';
-  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.7';
+  var SK_VERSION = '3.0.8';
+  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.8';
 
   function versaoMaior(a, b) {
     var pa = String(a).split('.').map(function (n) { return parseInt(n, 10) || 0; });
@@ -4201,7 +4201,7 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
   }
 
   var AVISO_FILA_TEXTO = 'VOCÊ É O PRÓXIMO!!!';
-  var AVISO_FILA_VARIOS = 'CE TA LASCADO!!!';
+  var AVISO_FILA_VARIOS = 'CE TA LASCADO.';
   function avisoFilaTexto(lista) {
     var nomes = {};
     if (lista) lista.querySelectorAll('p.text-sm.font-medium').forEach(function (p) { nomes[norm(p.textContent)] = 1; });
