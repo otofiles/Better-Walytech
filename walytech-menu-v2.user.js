@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Better walytech
 // @namespace    https://walyzappro.walytech.com.br
-// @version      3.0.6
+// @version      3.0.7
 // @description  Melhora funcionalidades no bot.
 // @match        https://walyzappro.walytech.com.br/*
 // @exclude      /^https:\/\/walyzappro\.walytech\.com\.br(:[0-9]{1,5})?\/admin\/.*$/
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.6
-// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.6
+// @updateURL    https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.7
+// @downloadURL  https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.7
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -1648,8 +1648,15 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       '<div class="waly-av-anota" id="waly-hub-foto-srv-st"></div>' +
       '<div class="waly-tema-etq">Aviso de próximo da fila</div>' +
       '<div class="waly-av-anota">Fecha este painel e mostra o ícone e o balão no lugar real, na tela de atendimentos. Clique em qualquer lugar para fechar.</div>' +
-      '<button type="button" class="waly-rgb-reset" id="waly-aviso-fila-teste">Testar com um setor</button>' +
-      '<button type="button" class="waly-rgb-reset" id="waly-aviso-fila-teste2">Testar com dois setores</button>' +
+      '<div class="waly-bg-acoes">' +
+      '<button type="button" class="waly-rgb-reset" id="waly-aviso-fila-teste">Balão da fila: um setor</button>' +
+      '<button type="button" class="waly-rgb-reset" id="waly-aviso-fila-teste2">Balão da fila: dois setores</button>' +
+      '</div>' +
+      '<div class="waly-av-anota">Mostra a notificação do canto inferior direito, que some sozinha como a do bot.</div>' +
+      '<div class="waly-bg-acoes">' +
+      '<button type="button" class="waly-rgb-reset" id="waly-aviso-fila-notif1">Notificação: um setor</button>' +
+      '<button type="button" class="waly-rgb-reset" id="waly-aviso-fila-notif2">Notificação: dois setores</button>' +
+      '</div>' +
       '</section>' +
       notifMarkup;
     document.body.appendChild(painel);
@@ -1755,6 +1762,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     notifReflect();
     nq('#waly-aviso-fila-teste').addEventListener('click', function () { avisoFilaTestar(['1 - Suporte a Sistemas']); });
     nq('#waly-aviso-fila-teste2').addEventListener('click', function () { avisoFilaTestar(['1 - Suporte a Sistemas', '2 - Financeiro']); });
+    nq('#waly-aviso-fila-notif1').addEventListener('click', function () { avisoFilaTestarNotif(['1 - Suporte a Sistemas']); });
+    nq('#waly-aviso-fila-notif2').addEventListener('click', function () { avisoFilaTestarNotif(['1 - Suporte a Sistemas', '2 - Financeiro']); });
     var bolasEls = painel.querySelectorAll('.waly-rgb-bola');
     for (var i = 0; i < bolasEls.length; i++) {
       bolasEls[i].addEventListener('click', function () {
@@ -2188,8 +2197,8 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
     }
   }
 
-  var SK_VERSION = '3.0.6';
-  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.6';
+  var SK_VERSION = '3.0.7';
+  var UPDATE_URL = 'https://raw.githubusercontent.com/otofiles/Better-Walytech/main/walytech-menu-v2.user.js?v=3.0.7';
 
   function versaoMaior(a, b) {
     var pa = String(a).split('.').map(function (n) { return parseInt(n, 10) || 0; });
@@ -4208,6 +4217,50 @@ var bs = pai.querySelectorAll('button[aria-haspopup]');
       if (titulo.textContent !== texto) titulo.textContent = texto;
       if (dica.style.display !== 'none') dica.style.display = 'none';
     }
+    var corpos = document.querySelectorAll('div.flex-1.min-w-0 > p.font-medium.leading-snug + p.leading-snug');
+    for (var j = 0; j < corpos.length; j++) {
+      var m = /^O próximo atendimento distribuído em (.+) será direcionado a você\.?$/.exec(corpos[j].textContent.trim());
+      if (!m) continue;
+      corpos[j].previousElementSibling.textContent = m[1].indexOf(', ') > 0 ? AVISO_FILA_VARIOS : AVISO_FILA_TEXTO;
+      corpos[j].textContent = m[1];
+    }
+    document.querySelectorAll('button[aria-label^="Você é o próximo"]').forEach(function (b) {
+      var novo = avisoFilaRotulo(b.getAttribute('aria-label'));
+      if (novo) b.setAttribute('aria-label', novo);
+    });
+    document.querySelectorAll('[role="tooltip"]').forEach(function (t) {
+      var caixa = t.closest('[data-radix-popper-content-wrapper]');
+      if (!caixa || !avisoFilaRotulo(t.textContent)) return;
+      var nos = document.createTreeWalker(caixa, NodeFilter.SHOW_TEXT), no;
+      while ((no = nos.nextNode())) {
+        var novo = avisoFilaRotulo(no.nodeValue);
+        if (novo) no.nodeValue = novo;
+      }
+    });
+  }
+
+  function avisoFilaRotulo(s) {
+    var m = /^Você é o próximo (?:da fila|em (\d+) filas)$/.exec((s || '').trim());
+    return m ? (Number(m[1]) > 1 ? AVISO_FILA_VARIOS : AVISO_FILA_TEXTO) : '';
+  }
+
+  function avisoFilaTestarNotif(setores) {
+    var velho = document.getElementById('walytech-aviso-fila-notif');
+    if (velho) velho.remove();
+    var d = document.createElement('div');
+    d.id = 'walytech-aviso-fila-notif';
+    d.className = 'fixed bottom-5 right-5 flex flex-col gap-2 items-end';
+    d.style.zIndex = '2147483650';
+    d.innerHTML = '<div class="flex items-start gap-3 w-80 rounded-xl border shadow-elegant p-4 bg-card border-border">' +
+      '<div class="w-1 self-stretch rounded-full shrink-0 bg-success"></div>' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 mt-0.5 text-success" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>' +
+      '<div class="flex-1 min-w-0"><p class="text-sm font-medium leading-snug text-foreground">Você é o próximo da fila</p>' +
+      '<p class="text-xs mt-0.5 leading-snug text-muted-foreground">O próximo atendimento distribuído em ' + setores.join(', ') + ' será direcionado a você.</p></div>' +
+      '<button type="button" class="shrink-0 text-muted-foreground transition-colors" aria-label="Fechar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>';
+    d.querySelector('button').addEventListener('click', function () { d.remove(); });
+    document.body.appendChild(d);
+    avisoFilaAjustar();
+    setTimeout(function () { d.remove(); }, 3500);
   }
 
   var AVISO_FILA_ICONE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-primary" aria-hidden="true"><circle cx="10" cy="8" r="5"></circle><path d="M2 21a8 8 0 0 1 10.434-7.62"></path><circle cx="18" cy="18" r="4"></circle><path d="M18 16.5V18l.8.8"></path></svg>';
